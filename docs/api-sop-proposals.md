@@ -1,0 +1,126 @@
+# 接口参考 · SOP 改进提案（S6-SOPR-013）
+
+Base path：`/api/sop-proposals`。身份头：`X-Actor-Id`（必填）、`X-Actor-Roles`、
+`X-Org-Id`、`X-Site-Id`（后两者缺省取 `SOP_DEFAULT_*`）。
+
+错误响应统一：
+
+```json
+{"detail": {"code": "illegal_transition", "message": "...", "details": {...}}}
+```
+
+## POST /api/sop-proposals
+
+创建提案，状态固定为 `draft`，`submitter_id = 当前 actor`。请求体按
+`docs/schema/sop_improvement_proposal.schema.json` 校验（Draft 2020-12，
+`additionalProperties: false`）。
+
+```http
+POST /api/sop-proposals
+X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001
+X-Actor-Roles: member
+Content-Type: application/json
+
+{
+  "template_id": "33333333-3333-4333-8333-333333333331",
+  "title": "签到台排队超过 15 分钟时的分流步骤",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "priority": "high",
+  "affected_step_no": 3
+}
+```
+
+`201` 返回完整提案（含 `status=draft`、`submitter_id`、`org_id`、`site_id`、
+`created_at`）。缺必填字段 / 类型错 / 多余字段 / `priority` 不在枚举内 → `422
+schema_validation_failed`，`details.errors[]` 带 JSON Pointer。
+
+## PATCH /api/sop-proposals/{id}
+
+仅 `draft` 与 `needs_revision` 可改，且仅提交人可改。
+
+- 非提交人 → `403 not_submitter`
+- 状态不允许 → `409 status_not_editable`（`details.editable_statuses`）
+- 试图写 `status` / `reviewer_id` / `decision_note` / `target_version_no` →
+  `422 immutable_field`
+- 合并后不是合法文档 → `422 schema_validation_failed`
+
+```http
+PATCH /api/sop-proposals/{id}
+X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001
+
+{"priority": "urgent", "title": "签到台排队超过 15 分钟时的双队列分流"}
+```
+
+## POST /api/sop-proposals/{id}/transitions
+
+```json
+{"action": "accept", "note": "纳入 12 版", "target_version_no": null}
+```
+
+`action` 取值：`submit`、`withdraw`、`start_review`、`accept`、`reject`、
+`request_revision`、`schedule`、`release`。`note` ≤ 2000 字；
+`schedule` 必须带 `target_version_no`（`12` / `1.4` / `v2.0.1`）。
+
+| 情况 | 响应 |
+| --- | --- |
+| 成功 | `200`，返回更新后的提案（含 `reviewer_id` / `decision_note` / `target_version_no`） |
+| 未知 action | `422 unknown_action`（`details.allowed_actions`） |
+| 无权 | `403 not_submitter` / `sop_owner_role_required` / `template_not_owned` |
+| 非法流转 | `409 illegal_transition` |
+| `schedule` 缺版本号 | `422 target_version_required` |
+| 版本号格式错 | `422 invalid_target_version` |
+
+## GET /api/sop-proposals
+
+查询参数：`template_id`、`status`（逗号分隔可多值）、`priority`、`site_id`、
+`submitter_id`、`page`（≥1）、`page_size`（1–100）。
+
+```json
+{
+  "items": [ ... ],
+  "page": 1,
+  "page_size": 20,
+  "total": 37,
+  "pages": 2
+}
+```
+
+排序固定为 `created_at DESC, id DESC`，只返回本组织未软删的记录。未知状态过滤
+`422 invalid_status_filter`，`page_size` 越界 `422 invalid_page_size`。
+
+## GET /api/sop-proposals/{id}
+
+单条详情；不存在 / 跨组织 / 已软删 → `404 not_found`。
+
+## GET /api/sop-proposals/{id}/events
+
+审计时间线，按 `created_at, id` 升序：
+
+```json
+{"items": [
+  {"proposal_id": "...", "from_status": null, "to_status": "draft",
+   "action": "create", "actor_id": "...", "note": null, "created_at": "..."},
+  {"proposal_id": "...", "from_status": "draft", "to_status": "submitted",
+   "action": "submit", "actor_id": "...", "note": null, "created_at": "..."}
+]}
+```
+
+## GET /api/sop-proposals/meta
+
+状态机图（`statuses`、`terminal_statuses`、`transitions[]`，每条含 `from`、
+`action`、`to`、`capability`、`requires_target_version_no`）。前端按钮由此渲染。
+
+## 错误码
+
+| HTTP | code | 触发 |
+| --- | --- | --- |
+| 401 | `actor_required` / `invalid_actor` | 缺 `X-Actor-Id` 或不是 UUID |
+| 403 | `not_submitter` | 非提交人修改/撤回/提交 |
+| 403 | `sop_owner_role_required` | 无 `sop_owner` / `sop_admin` 角色 |
+| 403 | `template_not_owned` | 有角色但不是该模板负责人 |
+| 404 | `not_found` | 提案不存在或不属于本组织 |
+| 409 | `illegal_transition` / `status_not_editable` | 状态机不允许 |
+| 422 | `schema_validation_failed` / `immutable_field` / `unknown_field` / `empty_patch` | 请求体不合契约 |
+| 422 | `unknown_action` / `target_version_required` / `invalid_target_version` | 流转参数不合契约 |
+| 422 | `invalid_status_filter` / `invalid_priority_filter` / `invalid_page` / `invalid_page_size` | 查询参数不合契约 |

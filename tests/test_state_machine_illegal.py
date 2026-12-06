@@ -1,0 +1,74 @@
+"""Acceptance criterion 1b: illegal edges are refused with 409 and change nothing.
+
+Every case starts from a status the machine really reaches, so the 409 comes
+from the transition table -- not from a malformed fixture.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.helpers import (
+    OWNER,
+    OWNER_ROLES,
+    SUBMITTER,
+    SUBMITTER_ROLES,
+    create_proposal,
+    events,
+    proposal,
+    reach_state,
+    transition,
+)
+
+ILLEGAL_CASES = [
+    pytest.param("draft", "accept", OWNER, OWNER_ROLES, id="draft--accept"),
+    pytest.param("draft", "start_review", OWNER, OWNER_ROLES, id="draft--start_review"),
+    pytest.param("draft", "release", OWNER, OWNER_ROLES, id="draft--release"),
+    pytest.param("submitted", "accept", OWNER, OWNER_ROLES, id="submitted--accept"),
+    pytest.param(
+        "submitted", "request_revision", OWNER, OWNER_ROLES, id="submitted--request_revision"
+    ),
+    pytest.param("submitted", "schedule", OWNER, OWNER_ROLES, id="submitted--schedule"),
+    pytest.param("in_review", "submit", SUBMITTER, SUBMITTER_ROLES, id="in_review--submit"),
+    pytest.param(
+        "in_review", "withdraw", SUBMITTER, SUBMITTER_ROLES, id="in_review--withdraw"
+    ),
+    pytest.param("needs_revision", "accept", OWNER, OWNER_ROLES, id="needs_revision--accept"),
+    pytest.param("accepted", "accept", OWNER, OWNER_ROLES, id="accepted--accept"),
+    pytest.param("scheduled", "submit", SUBMITTER, SUBMITTER_ROLES, id="scheduled--submit"),
+    pytest.param("scheduled", "accept", OWNER, OWNER_ROLES, id="scheduled--accept"),
+    pytest.param("released", "schedule", OWNER, OWNER_ROLES, id="released--schedule"),
+    pytest.param("rejected", "submit", SUBMITTER, SUBMITTER_ROLES, id="rejected--submit"),
+    pytest.param("withdrawn", "submit", SUBMITTER, SUBMITTER_ROLES, id="withdrawn--submit"),
+    pytest.param(
+        "withdrawn", "start_review", OWNER, OWNER_ROLES, id="withdrawn--start_review"
+    ),
+]
+
+
+@pytest.mark.parametrize("start_state,action,actor,roles", ILLEGAL_CASES)
+def test_illegal_transition_returns_409(
+    client, seeded, start_state, action, actor, roles
+):
+    created = create_proposal(client)
+    before = reach_state(client, created["id"], start_state)
+    assert before["status"] == start_state
+    event_count = len(events(client, created["id"]))
+
+    response = transition(client, created["id"], action, actor=actor, roles=roles)
+
+    assert response.status_code == 409, response.text
+    detail = response.json()["detail"]
+    assert detail["code"] == "illegal_transition"
+    assert detail["details"]["status"] == start_state
+    assert detail["details"]["action"] == action
+    assert action not in detail["details"]["allowed_actions"]
+
+    # nothing moved and nothing was audited
+    assert proposal(client, created["id"])["status"] == start_state
+    assert len(events(client, created["id"])) == event_count
+
+
+def test_illegal_transitions_cover_at_least_five_edges():
+    assert len(ILLEGAL_CASES) >= 5
+    assert len({case.values[0] for case in ILLEGAL_CASES}) >= 5

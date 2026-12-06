@@ -1,0 +1,88 @@
+PostgreSQL schema dump (application database)
+version: 16.9
+
+== sop_improvement_proposal
+   id                       uuid                       null=NO  default=gen_random_uuid()
+   org_id                   uuid                       null=NO  default=None
+   site_id                  uuid                       null=NO  default=None
+   created_at               timestamp with time zone   null=NO  default=now()
+   created_by               uuid                       null=NO  default=None
+   updated_at               timestamp with time zone   null=NO  default=now()
+   updated_by               uuid                       null=YES default=None
+   deleted_at               timestamp with time zone   null=YES default=None
+   template_id              uuid                       null=NO  default=None
+   title                    character varying          null=NO  default=None
+   problem_statement        text                       null=NO  default=None
+   proposed_change          text                       null=NO  default=None
+   expected_impact          text                       null=YES default=None
+   priority                 character varying          null=NO  default='medium'::character varying
+   affected_step_no         integer                    null=YES default=None
+   tags                     jsonb                      null=NO  default='[]'::jsonb
+   evidence_links           jsonb                      null=NO  default='[]'::jsonb
+   status                   character varying          null=NO  default='draft'::character varying
+   submitter_id             uuid                       null=NO  default=None
+   reviewer_id              uuid                       null=YES default=None
+   decision_note            text                       null=YES default=None
+   target_version_no        character varying          null=YES default=None
+
+== sop_proposal_event
+   id                       uuid                       null=NO  default=gen_random_uuid()
+   org_id                   uuid                       null=NO  default=None
+   site_id                  uuid                       null=NO  default=None
+   created_at               timestamp with time zone   null=NO  default=clock_timestamp()
+   created_by               uuid                       null=NO  default=None
+   updated_at               timestamp with time zone   null=NO  default=now()
+   updated_by               uuid                       null=YES default=None
+   deleted_at               timestamp with time zone   null=YES default=None
+   proposal_id              uuid                       null=NO  default=None
+   from_status              character varying          null=YES default=None
+   to_status                character varying          null=NO  default=None
+   action                   character varying          null=NO  default=None
+   actor_id                 uuid                       null=NO  default=None
+   note                     text                       null=YES default=None
+
+== sop_template_owner
+   id                       uuid                       null=NO  default=gen_random_uuid()
+   org_id                   uuid                       null=NO  default=None
+   template_id              uuid                       null=NO  default=None
+   actor_id                 uuid                       null=NO  default=None
+   created_at               timestamp with time zone   null=NO  default=now()
+
+== check constraints
+   ck_sop_event_from_status
+      CHECK (((from_status IS NULL) OR ((from_status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying, 'in_review'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'needs_revision'::character varying, 'scheduled'::character varying, 'released'::character varying, 'withdrawn'::character varying])::text[]))))
+   ck_sop_event_status_changes
+      CHECK (((from_status IS NULL) OR ((from_status)::text <> (to_status)::text)))
+   ck_sop_event_to_status
+      CHECK (((to_status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying, 'in_review'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'needs_revision'::character varying, 'scheduled'::character varying, 'released'::character varying, 'withdrawn'::character varying])::text[])))
+   ck_sop_proposal_priority
+      CHECK (((priority)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying])::text[])))
+   ck_sop_proposal_scheduled_needs_version
+      CHECK ((((status)::text <> 'scheduled'::text) OR (target_version_no IS NOT NULL)))
+   ck_sop_proposal_status
+      CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying, 'in_review'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'needs_revision'::character varying, 'scheduled'::character varying, 'released'::character varying, 'withdrawn'::character varying])::text[])))
+   ck_sop_proposal_target_version_not_blank
+      CHECK (((target_version_no IS NULL) OR (length(btrim((target_version_no)::text)) > 0)))
+
+== indexes
+   CREATE INDEX ix_sop_event_proposal ON public.sop_proposal_event USING btree (proposal_id, created_at)
+   CREATE INDEX ix_sop_proposal_org_priority ON public.sop_improvement_proposal USING btree (org_id, priority, created_at) WHERE (deleted_at IS NULL)
+   CREATE INDEX ix_sop_proposal_org_site ON public.sop_improvement_proposal USING btree (org_id, site_id, created_at) WHERE (deleted_at IS NULL)
+   CREATE INDEX ix_sop_proposal_org_status ON public.sop_improvement_proposal USING btree (org_id, status) WHERE (deleted_at IS NULL)
+   CREATE INDEX ix_sop_proposal_template ON public.sop_improvement_proposal USING btree (org_id, template_id, status) WHERE (deleted_at IS NULL)
+   CREATE INDEX ix_sop_template_owner_actor ON public.sop_template_owner USING btree (org_id, actor_id)
+   CREATE UNIQUE INDEX pk_sop_improvement_proposal ON public.sop_improvement_proposal USING btree (id)
+   CREATE UNIQUE INDEX pk_sop_proposal_event ON public.sop_proposal_event USING btree (id)
+   CREATE UNIQUE INDEX pk_sop_template_owner ON public.sop_template_owner USING btree (id)
+   CREATE UNIQUE INDEX uq_sop_proposal_id_org ON public.sop_improvement_proposal USING btree (id, org_id)
+   CREATE UNIQUE INDEX uq_sop_template_owner_scope ON public.sop_template_owner USING btree (org_id, template_id)
+
+== grants for runtime role sop3148_app
+   sop_improvement_proposal     DELETE, INSERT, SELECT, UPDATE
+   sop_proposal_event           INSERT, SELECT
+   sop_template_owner           DELETE, INSERT, SELECT, UPDATE
+
+== can the runtime role rewrite history?
+   UPDATE    -> denied
+   DELETE    -> denied
+   TRUNCATE  -> denied

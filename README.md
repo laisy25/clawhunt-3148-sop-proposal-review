@@ -1,0 +1,134 @@
+# 会员空间平台 · SOP 改进提案登记与评审状态流转（S6-SOPR-013）
+
+改进提案的登记、评审、纳入版本与发布回收。FastAPI + SQLAlchemy 2 + Alembic +
+PostgreSQL 16，真实数据库、真实迁移、真实权限校验；业务字段按 S6-SOPR-012 的
+JSON Schema 校验；每次流转在**同一事务**内追加一条只追加审计事件。
+
+## 交付内容
+
+```
+app/
+  state_machine.py        状态机（10 条合法边 + 8 个动作 + 能力标注），表驱动，纯函数
+  service.py              创建 / 修改 / 流转 / 查询，行锁 + 检查顺序固定
+  permissions.py          submitter 与 sop_owner 两种能力；owner 需"角色 + 模板范围"两者
+  audit.py                审计写入（与业务同事务）
+  schemas.py              JSON Schema 校验、PATCH 合并校验、序列化
+  iam.py                  S2-IAM 接口桩（X-Actor-Id / X-Actor-Roles / X-Org-Id / X-Site-Id）
+  models.py               3 张表：提案、审计事件、模板负责人范围
+  routers/proposals.py    4 个约定接口 + 状态机元数据 + 事件时间线
+  main.py                 应用工厂、错误信封、/healthz
+alembic/versions/
+  3148a1_sop_proposal.py  建表 + CHECK 约束 + 部分索引 + 审计表数据库层 ACL
+docs/schema/sop_improvement_proposal.schema.json   S6-SOPR-012 冻结契约（Draft 2020-12）
+docs/state-machine.md     状态机与权限对照
+docs/api-sop-proposals.md 接口参考（含错误码与示例）
+tests/                    101 条用例（真库、真迁移、真 403/409/422）
+scripts/bootstrap_db.py   建角色/建库/迁移
+scripts/collect_evidence.py  生成 evidence/
+evidence/                 tests.txt、alembic.txt、openapi.json、schema.txt、live-run.txt
+```
+
+## 运行与测试
+
+依赖 PostgreSQL 16（本仓库在 16.9 上验证）。所有连接串来自环境变量，仓库内没有
+任何 DSN、口令或真实数据。
+
+```bash
+pip install -r requirements-dev.txt
+
+# 1) 建角色、建库、跑迁移（需要一次超级用户连接）
+export SOP_ADMIN_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/postgres'
+export SOP_APP_DSN='postgresql+psycopg://sop3148_app@127.0.0.1:5432/sop3148'
+export SOP_APP_DB_ROLE='sop3148_app'
+python scripts/bootstrap_db.py --admin-dsn "$SOP_ADMIN_DSN" --reset
+
+# 2) 全量测试（测试自己会再 bootstrap 一次，使用独立数据库 sop3148 / sop3148_mig）
+python -m pytest
+
+# 3) 证据（可选；已随仓库提供）
+python scripts/collect_evidence.py
+```
+
+`pytest` 末行：`101 passed, 1 warning in 29.71s`（完整输出见 `evidence/tests.txt`）。
+测试默认连 `127.0.0.1:55498`，可用 `SOP_TEST_PG_HOST` / `SOP_TEST_PG_PORT` /
+`SOP_TEST_ADMIN_DSN` / `SOP_TEST_APP_DSN` 覆盖，或用
+`SOP_TEST_SKIP_BOOTSTRAP=1` 复用已建好的库。
+
+## 环境变量
+
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `SOP_APP_DSN` | 是 | 运行期唯一使用的连接串（应用角色） |
+| `SOP_ADMIN_DSN` | 迁移时 | 迁移属主连接串，只被 Alembic 读取 |
+| `SOP_APP_DB_ROLE` | 否 | 迁移据此对应用角色 GRANT/REVOKE；不设则跳过授权块 |
+| `SOP_IAM_MODE` | 否 | 目前仅 `stub`；其它取值启动即报错，避免"以为接了真 IAM" |
+| `SOP_DEFAULT_ORG_ID` / `SOP_DEFAULT_SITE_ID` | 否 | 请求头缺省时的组织/站点 |
+| `SOP_STATEMENT_TIMEOUT_MS` / `SOP_LOCK_TIMEOUT_MS` | 否 | 下推到连接级（默认 5000 / 3000），行锁等待超时而不是无限挂起 |
+
+## 验收对照
+
+| 验收标准 | 实现 | 用例 |
+| --- | --- | --- |
+| 1. 每条合法流转各有一条测试，另有 ≥5 条非法流转返回 409 | 10 条合法边逐条参数化；16 条非法边逐条断言 409 + 状态未变 + 无审计 | `tests/test_state_machine_legal.py::test_legal_transition_is_allowed`、`tests/test_state_machine_illegal.py::test_illegal_transition_returns_409` |
+| 2. 非 SOP 负责人执行 accept 返回 403 | 先鉴权后判状态：缺角色 403 `sop_owner_role_required`，有角色但非该模板负责人 403 `template_not_owned` | `tests/test_permissions.py::test_non_sop_owner_accept_returns_403`、`::test_sop_owner_of_another_template_returns_403` |
+| 3. 每次流转后 `sop_proposal_event` 新增一条、from/to 正确 | 审计与业务同事务写入；`clock_timestamp()` 保证同事务内也可稳定排序 | `tests/test_audit_events.py::test_transition_appends_one_event_with_correct_statuses`、`::test_event_trail_follows_the_whole_review_cycle` |
+| 4. `alembic upgrade head` 与 `downgrade -1` 均成功 | 独立库 `sop3148_mig` 上跑真实 CLI：升级→降级→再升级；另跑 `alembic check` 确认模型与迁移无漂移 | `tests/test_migration.py::test_upgrade_head_then_downgrade_one_then_upgrade_again`、`::test_migration_matches_orm_metadata` |
+
+## 状态机
+
+```
+draft ──submit──► submitted ──start_review──► in_review ──accept──► accepted ──schedule──► scheduled ──release──► released
+  │  ▲                │                          │
+  │  │                └──withdraw──► withdrawn ◄─┘
+  │  └──needs_revision──request_revision──┘
+  └──withdraw──► withdrawn
+```
+
+10 条边、8 个动作（`submit` / `withdraw` 由提交人发起，其余由该模板 SOP 负责人
+发起）。`needs_revision` 可重新 `submit`；`accepted → schedule` 必须带
+`target_version_no`（格式 `12` / `1.4` / `v2.0.1`），数据库 CHECK 也保证
+`scheduled` 行一定有版本号；`release` 表示目标版本已发布，版本绑定不被清空。
+完整对照见 `docs/state-machine.md`，运行时可用 `GET /api/sop-proposals/meta` 取
+同一张图（前端按钮由此渲染，不硬编码）。
+
+## 检查顺序（可预测的错误码）
+
+1. 未知 `action` → 422 `unknown_action`
+2. 提案不存在 / 跨租户 / 已软删 → 404 `not_found`
+3. 无权限 → 403（`not_submitter` / `sop_owner_role_required` / `template_not_owned`）
+4. 非法流转 → 409 `illegal_transition`（`details.allowed_actions` 给出当前可用动作）
+5. `schedule` 缺版本号 → 422 `target_version_required`；格式不对 → 422 `invalid_target_version`
+
+鉴权先于状态判断：外部人永远拿 403，不会从 409/403 的差异里推断提案状态。
+写路径统一 `SELECT ... FOR UPDATE` 锁提案行，并发双击时后到者重读到新状态并得到
+409，不会写出重复事件。
+
+## 数据与保密
+
+- 仓库内全部为虚构示例数据（虚构模板、虚构提案、`example.invalid` 链接），无真实
+  个人信息或企业信息，不含客户名称。
+- 审计只追加：应用层无 UPDATE/DELETE 代码路径；数据库层对应用角色只
+  `GRANT SELECT, INSERT`，`UPDATE/DELETE/TRUNCATE` 被 PostgreSQL 拒绝（42501），
+  有测试直接以应用角色验证。
+- 配置与密钥只从环境变量读取；未引入任何向境外发送数据的第三方 SDK。
+- 本单信息仅用于完成本单。
+
+## 与其他工单的对接点
+
+- **S3-SOP（SOP 引擎与工作台）**：本单只存 `template_id` 与 `affected_step_no`，
+  不复制模板正文；`sop_template_owner` 是"谁是某模板负责人"的本地投影，S3 上线后
+  改为从其负责人接口同步（写入函数 `app/seed.py::seed_template_owner`）。
+- **S2-IAM（身份、角色与数据范围）**：`app/iam.py::resolve_principal` 是唯一身份
+  入口，接入时替换为 IAM 客户端调用，返回 `actor_id`、`roles`、`org_id`、`site_id`
+  四元组即可；`org_id` / `site_id` 已贯穿全部表、查询与响应，数据范围可直接收敛。
+- **前端工作台 / 小程序**：契约见 `docs/api-sop-proposals.md` 与 `/openapi.json`；
+  错误统一 `{"detail": {"code", ...}}`；状态机图取 `GET /api/sop-proposals/meta`。
+- **版本发布流程**：`release` 由发布工单在"目标版本真正发布"后调用（当前由负责人
+  手动触发），本单不订阅发布事件，避免臆造对方表结构。
+
+## 已知边界
+
+- 不含前端页面、消息通知、附件上传（`evidence_links` 只存链接）。
+- 不含跨组织的提案迁移、批量导入、导出。
+- 审计表未做分区/归档；数据量增长后可按 `created_at` 月分区，属后续工单。
+- 提案软删除仅支持运营后台直接置 `deleted_at`，本单未开放删除接口。

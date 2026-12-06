@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:memberspace:sop:s6-sopr-012:sop_improvement_proposal:1",
+  "title": "SOP improvement proposal document (frozen S6-SOPR-012 contract)",
+  "description": "Business fields of a SOP improvement proposal. Review-flow columns (status, reviewer_id, decision_note, target_version_no) are owned by S6-SOPR-013 and are not part of this document.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "template_id",
+    "title",
+    "problem_statement",
+    "proposed_change",
+    "priority"
+  ],
+  "properties": {
+    "template_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "SOP template the improvement applies to (S3-SOP)."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 200
+    },
+    "problem_statement": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 8000,
+      "description": "What goes wrong today, with observable evidence."
+    },
+    "proposed_change": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 8000,
+      "description": "The concrete edit to the SOP step(s)."
+    },
+    "expected_impact": {
+      "type": ["string", "null"],
+      "maxLength": 4000
+    },
+    "priority": {
+      "enum": ["low", "medium", "high", "urgent"]
+    },
+    "affected_step_no": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 999
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      }
+    },
+    "evidence_links": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "format": "uri",
+        "pattern": "^https?://",
+        "maxLength": 500
+      }
+    }
+  }
+}

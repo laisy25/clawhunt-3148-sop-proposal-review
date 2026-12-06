@@ -1,0 +1,471 @@
+SOP improvement proposal register (S6-SOPR-013) -- live HTTP run
+collected: 2026-12-06T02:51:36+00:00
+base url:  http://127.0.0.1:8099
+------------------------------------------------------------------------------
+
+OK  GET /healthz -> 200 (expected 200)
+{
+  "status": "ok"
+}
+
+OK  POST /api/sop-proposals -> 201 (expected 201)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的分流步骤",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "high",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "draft",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": null,
+  "decision_note": null,
+  "target_version_no": null,
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.231987+08:00",
+  "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "deleted_at": null
+}
+
+OK  PATCH /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa -> 200 (expected 200)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的双队列分流",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "urgent",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "draft",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": null,
+  "decision_note": null,
+  "target_version_no": null,
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.260823+08:00",
+  "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "deleted_at": null
+}
+
+-- non-owner tries to accept before review started (expect 403)
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 403 (expected 403)
+{
+  "detail": {
+    "code": "sop_owner_role_required",
+    "message": "this action requires the SOP owner role",
+    "details": {
+      "roles": [
+        "member"
+      ]
+    }
+  }
+}
+
+-- draft cannot be accepted even by the owner (expect 409)
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 409 (expected 409)
+{
+  "detail": {
+    "code": "illegal_transition",
+    "message": "action 'accept' is not allowed from status 'draft'",
+    "details": {
+      "status": "draft",
+      "action": "accept",
+      "allowed_actions": [
+        "submit",
+        "withdraw"
+      ]
+    }
+  }
+}
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 200 (expected 200)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的双队列分流",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "urgent",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "submitted",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": null,
+  "decision_note": null,
+  "target_version_no": null,
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.282614+08:00",
+  "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "deleted_at": null
+}
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 200 (expected 200)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的双队列分流",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "urgent",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "in_review",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+  "decision_note": null,
+  "target_version_no": null,
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.289180+08:00",
+  "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+  "deleted_at": null
+}
+
+-- a plain member cannot accept (expect 403)
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 403 (expected 403)
+{
+  "detail": {
+    "code": "sop_owner_role_required",
+    "message": "this action requires the SOP owner role",
+    "details": {
+      "roles": [
+        "member"
+      ]
+    }
+  }
+}
+
+-- the SOP owner of the template accepts
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 200 (expected 200)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的双队列分流",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "urgent",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "accepted",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+  "decision_note": "同意，纳入 12 版",
+  "target_version_no": null,
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.297004+08:00",
+  "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+  "deleted_at": null
+}
+
+-- schedule without a target version (expect 422)
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 422 (expected 422)
+{
+  "detail": {
+    "code": "target_version_required",
+    "message": "action 'schedule' requires target_version_no",
+    "details": {
+      "action": "schedule"
+    }
+  }
+}
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 200 (expected 200)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的双队列分流",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "urgent",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "scheduled",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+  "decision_note": "同意，纳入 12 版",
+  "target_version_no": "12",
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.305351+08:00",
+  "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+  "deleted_at": null
+}
+
+OK  POST /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/transitions -> 200 (expected 200)
+{
+  "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+  "org_id": "11111111-1111-4111-8111-111111111111",
+  "site_id": "22222222-2222-4222-8222-222222222222",
+  "template_id": "33333333-3333-4333-8333-333333333333",
+  "title": "签到台排队超过 15 分钟时的双队列分流",
+  "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+  "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+  "expected_impact": null,
+  "priority": "urgent",
+  "affected_step_no": 3,
+  "tags": [
+    "签到",
+    "排队"
+  ],
+  "evidence_links": [],
+  "status": "released",
+  "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+  "decision_note": "同意，纳入 12 版",
+  "target_version_no": "12",
+  "created_at": "2026-12-06T10:51:37.231987+08:00",
+  "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+  "updated_at": "2026-12-06T10:51:37.310504+08:00",
+  "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+  "deleted_at": null
+}
+
+OK  GET /api/sop-proposals/f9e16b9c-877a-4f01-8b28-d7b12f5451fa/events -> 200 (expected 200)
+{
+  "items": [
+    {
+      "id": "6a61cf2d-51e9-4cd3-bf2c-5d682712036f",
+      "proposal_id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "from_status": null,
+      "to_status": "draft",
+      "action": "create",
+      "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "note": null,
+      "created_at": "2026-12-06T10:51:37.246807+08:00"
+    },
+    {
+      "id": "5ede675d-9bfb-4044-ad9c-ac156c74da74",
+      "proposal_id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "from_status": "draft",
+      "to_status": "submitted",
+      "action": "submit",
+      "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "note": "live demo: submit",
+      "created_at": "2026-12-06T10:51:37.284480+08:00"
+    },
+    {
+      "id": "3078e338-f945-415d-ac85-d135d02c5a82",
+      "proposal_id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "from_status": "submitted",
+      "to_status": "in_review",
+      "action": "start_review",
+      "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "note": "live demo: start_review",
+      "created_at": "2026-12-06T10:51:37.290870+08:00"
+    },
+    {
+      "id": "a8c67382-d52c-4dae-a8a2-f11de158db11",
+      "proposal_id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "from_status": "in_review",
+      "to_status": "accepted",
+      "action": "accept",
+      "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "note": "同意，纳入 12 版",
+      "created_at": "2026-12-06T10:51:37.298506+08:00"
+    },
+    {
+      "id": "38e3cb2e-6d53-4449-8edb-d30eae4e32be",
+      "proposal_id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "from_status": "accepted",
+      "to_status": "scheduled",
+      "action": "schedule",
+      "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "note": null,
+      "created_at": "2026-12-06T10:51:37.307203+08:00"
+    },
+    {
+      "id": "f06c3699-36af-4d77-86e6-3584dbb2bc77",
+      "proposal_id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "from_status": "scheduled",
+      "to_status": "released",
+      "action": "release",
+      "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "note": "12 版已发布",
+      "created_at": "2026-12-06T10:51:37.312694+08:00"
+    }
+  ]
+}
+
+OK  GET /api/sop-proposals?status=released&priority=urgent&page=1&page_size=5 -> 200 (expected 200)
+{
+  "items": [
+    {
+      "id": "f9e16b9c-877a-4f01-8b28-d7b12f5451fa",
+      "org_id": "11111111-1111-4111-8111-111111111111",
+      "site_id": "22222222-2222-4222-8222-222222222222",
+      "template_id": "33333333-3333-4333-8333-333333333333",
+      "title": "签到台排队超过 15 分钟时的双队列分流",
+      "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+      "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+      "expected_impact": null,
+      "priority": "urgent",
+      "affected_step_no": 3,
+      "tags": [
+        "签到",
+        "排队"
+      ],
+      "evidence_links": [],
+      "status": "released",
+      "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "decision_note": "同意，纳入 12 版",
+      "target_version_no": "12",
+      "created_at": "2026-12-06T10:51:37.231987+08:00",
+      "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+      "updated_at": "2026-12-06T10:51:37.310504+08:00",
+      "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+      "deleted_at": null
+    }
+  ],
+  "page": 1,
+  "page_size": 5,
+  "total": 1,
+  "pages": 1
+}
+
+OK  GET /api/sop-proposals/meta -> 200 (expected 200)
+{
+  "statuses": [
+    "draft",
+    "submitted",
+    "in_review",
+    "accepted",
+    "rejected",
+    "needs_revision",
+    "scheduled",
+    "released",
+    "withdrawn"
+  ],
+  "terminal_statuses": [
+    "rejected",
+    "released",
+    "withdrawn"
+  ],
+  "transitions": [
+    {
+      "from": "accepted",
+      "action": "schedule",
+      "to": "scheduled",
+      "capability": "sop_owner",
+      "requires_target_version_no": true
+    },
+    {
+      "from": "draft",
+      "action": "submit",
+      "to": "submitted",
+      "capability": "submitter",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "draft",
+      "action": "withdraw",
+      "to": "withdrawn",
+      "capability": "submitter",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "in_review",
+      "action": "accept",
+      "to": "accepted",
+      "capability": "sop_owner",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "in_review",
+      "action": "reject",
+      "to": "rejected",
+      "capability": "sop_owner",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "in_review",
+      "action": "request_revision",
+      "to": "needs_revision",
+      "capability": "sop_owner",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "needs_revision",
+      "action": "submit",
+      "to": "submitted",
+      "capability": "submitter",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "scheduled",
+      "action": "release",
+      "to": "released",
+      "capability": "sop_owner",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "submitted",
+      "action": "start_review",
+      "to": "in_review",
+      "capability": "sop_owner",
+      "requires_target_version_no": false
+    },
+    {
+      "from": "submitted",
+      "action": "withdraw",
+      "to": "withdrawn",
+      "capability": "submitter",
+      "requires_target_version_no": false
+    }
+  ]
+}
+
