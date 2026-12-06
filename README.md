@@ -88,6 +88,42 @@ draft ──submit──► submitted ──start_review──► in_review ─�
 发起）。`needs_revision` 可重新 `submit`；`accepted → schedule` 必须带
 `target_version_no`（格式 `12` / `1.4` / `v2.0.1`），数据库 CHECK 也保证
 `scheduled` 行一定有版本号；`release` 表示目标版本已发布，版本绑定不被清空。
+### 合法边清单（10 条，逐条有测试）
+
+| # | from | action | to | 能力 |
+| --- | --- | --- | --- | --- |
+| 1 | `draft` | `submit` | `submitted` | submitter |
+| 2 | `draft` | `withdraw` | `withdrawn` | submitter |
+| 3 | `submitted` | `start_review` | `in_review` | sop_owner |
+| 4 | `submitted` | `withdraw` | `withdrawn` | submitter |
+| 5 | `needs_revision` | `submit` | `submitted` | submitter |
+| 6 | `in_review` | `accept` | `accepted` | sop_owner |
+| 7 | `in_review` | `reject` | `rejected` | sop_owner |
+| 8 | `in_review` | `request_revision` | `needs_revision` | sop_owner |
+| 9 | `accepted` | `schedule` | `scheduled` | sop_owner |
+| 10 | `scheduled` | `release` | `released` | sop_owner |
+
+### 非法边清单（16 条，逐条断言 409 + 状态未变 + 无审计）
+
+| # | from | action | 说明 |
+| --- | --- | --- | --- |
+| 1 | `draft` | `accept` | 未提交不能通过 |
+| 2 | `draft` | `start_review` | 未提交不能受理 |
+| 3 | `draft` | `release` | 未排版本不能发布 |
+| 4 | `submitted` | `accept` | 未受理不能通过 |
+| 5 | `submitted` | `request_revision` | 未受理不能退回 |
+| 6 | `submitted` | `schedule` | 未通过不能排版本 |
+| 7 | `in_review` | `submit` | 评审中不能再提交 |
+| 8 | `in_review` | `withdraw` | 评审中不能撤回 |
+| 9 | `needs_revision` | `accept` | 退回态不能通过 |
+| 10 | `accepted` | `accept` | 不能重复通过 |
+| 11 | `scheduled` | `submit` | 已排版本不能再提交 |
+| 12 | `scheduled` | `accept` | 已排版本不能再通过 |
+| 13 | `released` | `schedule` | 已发布不能重排 |
+| 14 | `rejected` | `submit` | 终态 |
+| 15 | `withdrawn` | `submit` | 终态 |
+| 16 | `withdrawn` | `start_review` | 终态 |
+
 完整对照见 `docs/state-machine.md`，运行时可用 `GET /api/sop-proposals/meta` 取
 同一张图（前端按钮由此渲染，不硬编码）。
 
