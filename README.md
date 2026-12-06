@@ -42,17 +42,32 @@ export SOP_APP_DSN='postgresql+psycopg://sop3148_app@127.0.0.1:5432/sop3148'
 export SOP_APP_DB_ROLE='sop3148_app'
 python scripts/bootstrap_db.py --admin-dsn "$SOP_ADMIN_DSN" --reset
 
-# 2) 全量测试（测试自己会再 bootstrap 一次，使用独立数据库 sop3148 / sop3148_mig）
+# 2) 直接验证迁移可正反跑（验收 4；测试里也会跑）
+python -m alembic upgrade head
+python -m alembic downgrade -1
+python -m alembic upgrade head
+
+# 3) 全量测试（测试自己会再 bootstrap 一次，使用独立数据库 sop3148 / sop3148_mig）
 python -m pytest
 
-# 3) 证据（可选；已随仓库提供）
+# 4) 证据（可选；已随仓库提供）
 python scripts/collect_evidence.py
 ```
 
-`pytest` 末行：`101 passed, 1 warning in 29.71s`（完整输出见 `evidence/tests.txt`）。
+`pytest` 末行：`101 passed, 1 warning in 35.83s`（完整输出见 `evidence/tests.txt`）。
 测试默认连 `127.0.0.1:55498`，可用 `SOP_TEST_PG_HOST` / `SOP_TEST_PG_PORT` /
 `SOP_TEST_ADMIN_DSN` / `SOP_TEST_APP_DSN` 覆盖，或用
 `SOP_TEST_SKIP_BOOTSTRAP=1` 复用已建好的库。
+
+测试夹具与种子数据的落点：
+
+| 内容 | 文件 |
+| --- | --- |
+| 建库/清表/客户端/种子 fixture | `tests/conftest.py`（`provisioned_database`、`clean_tables`、`seeded`） |
+| 虚构 actor、合法文档、状态推进 helper | `tests/helpers.py`（`SUBMITTER`/`OWNER`/`STRANGER`/`OTHER_OWNER`、`reach_state`） |
+| 模板负责人范围（幂等写入） | `app/seed.py::seed_template_owner` |
+| 迁移期授权角色 | `SOP_APP_DB_ROLE`，由 `alembic/versions/3148a1_sop_proposal.py` 执行 GRANT/REVOKE |
+| 证据生成 | `scripts/collect_evidence.py`、`scripts/live_demo.py` |
 
 ## 环境变量
 
@@ -126,6 +141,13 @@ draft ──submit──► submitted ──start_review──► in_review ─�
 
 完整对照见 `docs/state-machine.md`，运行时可用 `GET /api/sop-proposals/meta` 取
 同一张图（前端按钮由此渲染，不硬编码）。
+
+`release` 的授权口径与 `schedule` 完全一致：必须是该模板的 SOP 负责人（角色 +
+`sop_template_owner` 范围），没有"系统自动发布"的旁路，也没有独立的 service 身份。
+发布工单接入时，要么让发布账号持有对应模板的负责人范围，要么直接调用
+`app/service.py::apply_transition(..., action="release")` 并把 `note` 写成发布单号——
+两条路径都走同一套状态机与审计，不新增后门。`release` 只在目标版本真正发布后执行，
+本单不订阅发布事件（避免臆造对方表结构）。
 
 ## 检查顺序（可预测的错误码）
 
