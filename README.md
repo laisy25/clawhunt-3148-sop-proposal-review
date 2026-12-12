@@ -43,6 +43,10 @@ export SOP_APP_DB_ROLE='sop3148_app'
 python scripts/bootstrap_db.py --admin-dsn "$SOP_ADMIN_DSN" --reset
 
 # 2) 直接验证迁移可正反跑（验收 4；测试里也会跑）
+#    alembic 用属主连到应用库；第 1 步的 postgres 库 DSN 在这里不可用
+#    （属主在 postgres 库没有 schema 建表权，会报 permission denied for schema public）
+export SOP_ADMIN_DSN='postgresql+psycopg://sop3148_owner@127.0.0.1:5432/sop3148'
+export SOP_APP_DSN='postgresql+psycopg://sop3148_app@127.0.0.1:5432/sop3148'
 python -m alembic upgrade head
 python -m alembic downgrade -1
 python -m alembic upgrade head
@@ -55,6 +59,8 @@ python scripts/collect_evidence.py
 ```
 
 `pytest` 末行：`101 passed, 1 warning in 35.83s`（完整输出见 `evidence/tests.txt`）。
+2026-12-12 复跑：`101 passed, 1 warning in 40.89s`，exit 0；四条验收分项与 alembic
+四条 CLI 的 exit code 见 `evidence/rerun-20261212.txt`。
 测试默认连 `127.0.0.1:55498`，可用 `SOP_TEST_PG_HOST` / `SOP_TEST_PG_PORT` /
 `SOP_TEST_ADMIN_DSN` / `SOP_TEST_APP_DSN` 覆盖，或用
 `SOP_TEST_SKIP_BOOTSTRAP=1` 复用已建好的库。
