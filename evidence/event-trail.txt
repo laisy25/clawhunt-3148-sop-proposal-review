@@ -1,16 +1,16 @@
 SOP improvement proposal register (S6-SOPR-013) - audit trail, queried from PostgreSQL 16.9
-collected: 2026-12-13T10:33:00+08:00 (Asia/Shanghai)
-database: sop3148 @ 127.0.0.1:55498, role sop3148_owner (read-only SELECT)
-proposal: 71a512dd-d25f-4017-9daa-525796d42226 (created by scripts/live_demo.py)
+collected: 2026-12-13T10:56:00+08:00 (Asia/Shanghai)
+database: sop3148 @ 127.0.0.1:55513, role postgres (read-only SELECT)
+proposal: 9ceadcae-ba61-4cc8-bf53-6087316f56a3 (created by scripts/live_demo.py)
 ------------------------------------------------------------------------------
-$ SELECT count(*) AS events FROM sop_proposal_event WHERE proposal_id = '71a512dd-d25f-4017-9daa-525796d42226';
+$ SELECT count(*) AS events FROM sop_proposal_event WHERE proposal_id = '9ceadcae-ba61-4cc8-bf53-6087316f56a3';
  events 
 --------
       6
 (1 row)
 
 
-$ SELECT from_status, to_status, action, note, actor_id FROM sop_proposal_event WHERE proposal_id = '71a512dd-d25f-4017-9daa-525796d42226' ORDER BY created_at;
+$ SELECT from_status, to_status, action, note, actor_id FROM sop_proposal_event WHERE proposal_id = '9ceadcae-ba61-4cc8-bf53-6087316f56a3' ORDER BY created_at;
  from_status | to_status |    action    |          note           |               actor_id               
 -------------+-----------+--------------+-------------------------+--------------------------------------
              | draft     | create       |                         | aaaaaaaa-0000-4000-8000-000000000001
@@ -20,4 +20,3 @@ $ SELECT from_status, to_status, action, note, actor_id FROM sop_proposal_event 
  accepted    | scheduled | schedule     |                         | bbbbbbbb-0000-4000-8000-000000000002
  scheduled   | released  | release      | 12 版已发布             | bbbbbbbb-0000-4000-8000-000000000002
 (6 rows)
-

@@ -22,7 +22,7 @@ alembic/versions/
 docs/schema/sop_improvement_proposal.schema.json   S6-SOPR-012 冻结契约（Draft 2020-12）
 docs/state-machine.md     状态机与权限对照
 docs/api-sop-proposals.md 接口参考（含错误码与示例）
-tests/                    101 条用例（真库、真迁移、真 403/409/422）
+tests/                    104 条用例（真库、真迁移、真 403/409/422）
 scripts/bootstrap_db.py   建角色/建库/迁移
 scripts/collect_evidence.py  生成 evidence/
 evidence/                 tests.txt、alembic.txt、openapi.json、schema.txt、live-run.txt、
@@ -59,8 +59,9 @@ python -m pytest
 python scripts/collect_evidence.py
 ```
 
-`pytest` 末行（2026-12-13 实跑，PostgreSQL 16.9）：`101 passed, 1 warning in 45.54s`，
-exit 0（完整输出见 `evidence/tests.txt`；同一次改稿的裸跑为 `101 passed, 1 warning in 42.02s`）。
+`pytest` 末行（2026-12-13 复审后实跑，PostgreSQL 16.9）：`104 passed, 1 warning in 50.32s`，
+exit 0（完整输出见 `evidence/tests.txt`；同日复跑转录 `evidence/rerun-20261213.txt` 的全量一次为
+`104 passed, 1 warning in 48.62s`）。
 四条验收分项的 `-q` 复跑、alembic 四条 CLI 的 exit code、真 HTTP 全流程分别见
 `evidence/rerun-20261213.txt`、`evidence/alembic.txt`、`evidence/live-run.txt`；
 更早的 2026-12-12 记录保留在 `evidence/rerun-20261212.txt`。
@@ -101,11 +102,16 @@ exit 0（完整输出见 `evidence/tests.txt`；同一次改稿的裸跑为 `101
 ## 状态机
 
 ```
-draft ──submit──► submitted ──start_review──► in_review ──accept──► accepted ──schedule──► scheduled ──release──► released
-  │  ▲                │                          │
-  │  │                └──withdraw──► withdrawn ◄─┘
-  │  └──needs_revision──request_revision──┘
-  └──withdraw──► withdrawn
+draft          --submit-->          submitted
+draft          --withdraw-->        withdrawn
+submitted      --start_review-->    in_review
+submitted      --withdraw-->        withdrawn
+in_review      --accept-->          accepted
+in_review      --reject-->          rejected
+in_review      --request_revision-->needs_revision
+needs_revision --submit-->          submitted
+accepted       --schedule-->        scheduled
+scheduled      --release-->         released
 ```
 
 10 条边、8 个动作（`submit` / `withdraw` 由提交人发起，其余由该模板 SOP 负责人
@@ -170,6 +176,16 @@ draft ──submit──► submitted ──start_review──► in_review ─�
 写路径统一 `SELECT ... FOR UPDATE` 锁提案行，并发双击时后到者重读到新状态并得到
 409，不会写出重复事件。
 
+框架级失败也走同一个信封：路径参数不是 UUID、`note` 超长、流转体带未知字段
+（Pydantic `extra=forbid`）→ `422 invalid_request`（`details.errors[]` 带 JSON Pointer）；
+未知路由 / 动词不对 → `404 not_found` / `405 method_not_allowed`。也就是说
+`detail.code` 在任何失败响应上都存在，前端不需要为"两种 422"写两套分支。
+
+`PATCH` 里 `template_id` 只有 `draft` 可改：模板就是审批范围（`ensure_sop_owner`
+认的是 `proposal.template_id` 的负责人），提交之后再改挂等于把审批权静默换人，
+而审计表只记状态流转、记不下这次改挂。提交后发现模板选错，走
+`withdraw`（`needs_revision` 需先 `submit` 回到 `submitted`）再重建，而不是中途改挂。
+
 ## 数据与保密
 
 - 仓库内全部为虚构示例数据（虚构模板、虚构提案、`example.invalid` 链接），无真实
@@ -199,3 +215,11 @@ draft ──submit──► submitted ──start_review──► in_review ─�
 - 不含跨组织的提案迁移、批量导入、导出。
 - 审计表未做分区/归档；数据量增长后可按 `created_at` 月分区，属后续工单。
 - 提案软删除仅支持运营后台直接置 `deleted_at`，本单未开放删除接口。
+- **正文修改不写审计事件**：工单把 `sop_proposal_event` 定义为"每次流转一条"
+  （`from_status`/`to_status`），所以 `PATCH` 只更新正文、不追加事件，也没有正文版本
+  快照。正因如此，`template_id` 离开 `draft` 后一律冻结——否则"审批范围属于哪个模板
+  的负责人"会被一次无审计的 `PATCH` 改掉。正文版本留痕（谁在第几轮改了什么）属后续工单。
+- **`sop_template_owner` 是 IAM 投影表**，只有 `id` / `org_id` / `template_id` /
+  `actor_id` / `created_at`，不带 `site_id` / `created_by` / `updated_at` / `deleted_at`；
+  它是 S2-IAM 数据范围的本地替身，接入真 IAM 后整表由 IAM 的模板负责人范围替代，
+  不作为长期业务表维护。

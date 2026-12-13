@@ -59,3 +59,8 @@ SA 也不能越权：`sop_admin` 只是角色，范围仍在 `sop_template_owner
 `status`、`reviewer_id`、`decision_note`、`target_version_no` 只能由流转接口写入；
 `PATCH` 携带这些字段返回 422 `immutable_field`。`PATCH` 仅允许
 `draft` / `needs_revision`，其它状态 409 `status_not_editable`。
+
+`template_id` 只有 `draft` 可改。模板即审批范围（`ensure_sop_owner` 认的是该模板的
+负责人），提交后改挂会把审批权静默换给另一个负责人；审计表只记状态流转，记不下这次
+改挂，所以不做。模板选错时：`draft` 直接改；已提交则 `withdraw` 后重建
+（`needs_revision` 需先 `submit` 回到 `submitted` 才能 `withdraw`）。

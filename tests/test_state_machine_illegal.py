@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from app import state_machine
 from tests.helpers import (
     OWNER,
     OWNER_ROLES,
@@ -70,5 +71,10 @@ def test_illegal_transition_returns_409(
 
 
 def test_illegal_transitions_cover_at_least_five_edges():
+    """At least five *distinct* (status, action) pairs, none of them legal."""
+    edges = {(case.values[0], case.values[1]) for case in ILLEGAL_CASES}
     assert len(ILLEGAL_CASES) >= 5
-    assert len({case.values[0] for case in ILLEGAL_CASES}) >= 5
+    assert len(edges) == len(ILLEGAL_CASES)  # no duplicated case
+    assert len(edges) >= 5
+    legal = {(from_status, action) for (from_status, action) in state_machine.TRANSITIONS}
+    assert edges.isdisjoint(legal)

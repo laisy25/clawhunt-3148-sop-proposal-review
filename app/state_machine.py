@@ -4,13 +4,18 @@ Deliberately a pure, table-driven module: the legal graph, the capability each
 action needs and the terminal states are data, so the routers, the service and
 the tests all read the same source of truth.
 
-     draft ──submit──────────► submitted ──start_review──► in_review
-       │  ▲                       │                          │
-       │  └──withdraw──┐          │                          ├─accept──► accepted ──schedule──► scheduled ──release──► released
-       │               ▼          │                          ├─reject──► rejected
-       └────────────► withdrawn ◄─┘                          └─request_revision──► needs_revision
-                                                                                        │
-                                                                        needs_revision ──submit──► submitted
+The graph, one line per source status (exactly the ten edges in ``TRANSITIONS``)::
+
+    draft          --submit-->          submitted
+    draft          --withdraw-->        withdrawn
+    submitted      --start_review-->    in_review
+    submitted      --withdraw-->        withdrawn
+    in_review      --accept-->          accepted
+    in_review      --reject-->          rejected
+    in_review      --request_revision-->needs_revision
+    needs_revision --submit-->          submitted
+    accepted       --schedule-->        scheduled
+    scheduled      --release-->         released
 """
 
 from __future__ import annotations

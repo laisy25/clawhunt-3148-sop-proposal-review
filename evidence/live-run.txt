@@ -1,5 +1,5 @@
 SOP improvement proposal register (S6-SOPR-013) -- live HTTP run
-collected: 2026-12-13T02:31:36+00:00
+collected: 2026-12-13T02:52:39+00:00
 base url:  http://127.0.0.1:18099
 ------------------------------------------------------------------------------
 
@@ -10,7 +10,7 @@ OK  GET /healthz -> 200 (expected 200)
 
 OK  POST /api/sop-proposals -> 201 (expected 201)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -30,16 +30,16 @@ OK  POST /api/sop-proposals -> 201 (expected 201)
   "reviewer_id": null,
   "decision_note": null,
   "target_version_no": null,
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.328412+08:00",
+  "updated_at": "2026-12-13T10:52:40.161643+08:00",
   "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
   "deleted_at": null
 }
 
-OK  PATCH /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226 -> 200 (expected 200)
+OK  PATCH /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3 -> 200 (expected 200)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -59,16 +59,16 @@ OK  PATCH /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226 -> 200 (expect
   "reviewer_id": null,
   "decision_note": null,
   "target_version_no": null,
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.355776+08:00",
+  "updated_at": "2026-12-13T10:52:40.190330+08:00",
   "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
   "deleted_at": null
 }
 
 -- non-owner tries to accept before review started (expect 403)
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 403 (expected 403)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 403 (expected 403)
 {
   "detail": {
     "code": "sop_owner_role_required",
@@ -83,7 +83,7 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
 
 -- draft cannot be accepted even by the owner (expect 409)
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 409 (expected 409)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 409 (expected 409)
 {
   "detail": {
     "code": "illegal_transition",
@@ -99,9 +99,9 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   }
 }
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 200 (expected 200)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 200 (expected 200)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -121,16 +121,16 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   "reviewer_id": null,
   "decision_note": null,
   "target_version_no": null,
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.378833+08:00",
+  "updated_at": "2026-12-13T10:52:40.214248+08:00",
   "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
   "deleted_at": null
 }
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 200 (expected 200)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 200 (expected 200)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -150,16 +150,16 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
   "decision_note": null,
   "target_version_no": null,
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.386179+08:00",
+  "updated_at": "2026-12-13T10:52:40.222032+08:00",
   "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
   "deleted_at": null
 }
 
 -- a plain member cannot accept (expect 403)
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 403 (expected 403)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 403 (expected 403)
 {
   "detail": {
     "code": "sop_owner_role_required",
@@ -174,9 +174,9 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
 
 -- the SOP owner of the template accepts
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 200 (expected 200)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 200 (expected 200)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -196,16 +196,16 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
   "decision_note": "同意，纳入 12 版",
   "target_version_no": null,
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.397142+08:00",
+  "updated_at": "2026-12-13T10:52:40.234749+08:00",
   "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
   "deleted_at": null
 }
 
 -- schedule without a target version (expect 422)
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 422 (expected 422)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 422 (expected 422)
 {
   "detail": {
     "code": "target_version_required",
@@ -216,9 +216,9 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   }
 }
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 200 (expected 200)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 200 (expected 200)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -238,16 +238,16 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
   "decision_note": "同意，纳入 12 版",
   "target_version_no": "12",
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.410772+08:00",
+  "updated_at": "2026-12-13T10:52:40.247983+08:00",
   "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
   "deleted_at": null
 }
 
-OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 200 (expected 200)
+OK  POST /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/transitions -> 200 (expected 200)
 {
-  "id": "71a512dd-d25f-4017-9daa-525796d42226",
+  "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
   "org_id": "11111111-1111-4111-8111-111111111111",
   "site_id": "22222222-2222-4222-8222-222222222222",
   "template_id": "33333333-3333-4333-8333-333333333333",
@@ -267,75 +267,75 @@ OK  POST /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/transitions -> 
   "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
   "decision_note": "同意，纳入 12 版",
   "target_version_no": "12",
-  "created_at": "2026-12-13T10:31:36.328412+08:00",
+  "created_at": "2026-12-13T10:52:40.161643+08:00",
   "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-  "updated_at": "2026-12-13T10:31:36.420259+08:00",
+  "updated_at": "2026-12-13T10:52:40.256433+08:00",
   "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
   "deleted_at": null
 }
 
-OK  GET /api/sop-proposals/71a512dd-d25f-4017-9daa-525796d42226/events -> 200 (expected 200)
+OK  GET /api/sop-proposals/9ceadcae-ba61-4cc8-bf53-6087316f56a3/events -> 200 (expected 200)
 {
   "items": [
     {
-      "id": "c00ffcc1-0208-44d3-9ca0-87acd4f68890",
-      "proposal_id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "179f28fa-5d56-4521-b2dd-30df7df7c4d0",
+      "proposal_id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "from_status": null,
       "to_status": "draft",
       "action": "create",
       "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
       "note": null,
-      "created_at": "2026-12-13T10:31:36.341166+08:00"
+      "created_at": "2026-12-13T10:52:40.175967+08:00"
     },
     {
-      "id": "2f8aa6e6-3de2-4c42-a141-bb67cda351e7",
-      "proposal_id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "5cd49bc2-216e-4f96-9f0b-22fa2bb77da0",
+      "proposal_id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "from_status": "draft",
       "to_status": "submitted",
       "action": "submit",
       "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
       "note": "live demo: submit",
-      "created_at": "2026-12-13T10:31:36.381456+08:00"
+      "created_at": "2026-12-13T10:52:40.216596+08:00"
     },
     {
-      "id": "62eff5dc-481f-4c97-ad04-9f873764036d",
-      "proposal_id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "a29c8ce4-d668-42de-b997-6b75a114cd99",
+      "proposal_id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "from_status": "submitted",
       "to_status": "in_review",
       "action": "start_review",
       "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
       "note": "live demo: start_review",
-      "created_at": "2026-12-13T10:31:36.388608+08:00"
+      "created_at": "2026-12-13T10:52:40.224965+08:00"
     },
     {
-      "id": "a8302159-68ec-4900-9b18-4ad78c1e3fae",
-      "proposal_id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "71b4c2bd-9f4a-47cb-aec7-bd740af1b16c",
+      "proposal_id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "from_status": "in_review",
       "to_status": "accepted",
       "action": "accept",
       "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
       "note": "同意，纳入 12 版",
-      "created_at": "2026-12-13T10:31:36.400273+08:00"
+      "created_at": "2026-12-13T10:52:40.238049+08:00"
     },
     {
-      "id": "7c721c1d-3876-4368-8abc-c8a01b41f62e",
-      "proposal_id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "e659dfb3-3488-41a3-8083-11a0c3867e74",
+      "proposal_id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "from_status": "accepted",
       "to_status": "scheduled",
       "action": "schedule",
       "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
       "note": null,
-      "created_at": "2026-12-13T10:31:36.413928+08:00"
+      "created_at": "2026-12-13T10:52:40.251254+08:00"
     },
     {
-      "id": "dd8243ee-6d7c-4589-80fd-3a6e78d7f005",
-      "proposal_id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "b7bc4e5e-e54d-4368-b780-1b30da31d7f8",
+      "proposal_id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "from_status": "scheduled",
       "to_status": "released",
       "action": "release",
       "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
       "note": "12 版已发布",
-      "created_at": "2026-12-13T10:31:36.422802+08:00"
+      "created_at": "2026-12-13T10:52:40.259043+08:00"
     }
   ]
 }
@@ -344,7 +344,7 @@ OK  GET /api/sop-proposals?status=released&priority=urgent&page=1&page_size=5 ->
 {
   "items": [
     {
-      "id": "71a512dd-d25f-4017-9daa-525796d42226",
+      "id": "9ceadcae-ba61-4cc8-bf53-6087316f56a3",
       "org_id": "11111111-1111-4111-8111-111111111111",
       "site_id": "22222222-2222-4222-8222-222222222222",
       "template_id": "33333333-3333-4333-8333-333333333333",
@@ -364,9 +364,9 @@ OK  GET /api/sop-proposals?status=released&priority=urgent&page=1&page_size=5 ->
       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
       "decision_note": "同意，纳入 12 版",
       "target_version_no": "12",
-      "created_at": "2026-12-13T10:31:36.328412+08:00",
+      "created_at": "2026-12-13T10:52:40.161643+08:00",
       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
-      "updated_at": "2026-12-13T10:31:36.420259+08:00",
+      "updated_at": "2026-12-13T10:52:40.256433+08:00",
       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
       "deleted_at": null
     }

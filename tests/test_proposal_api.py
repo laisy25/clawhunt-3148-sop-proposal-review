@@ -85,6 +85,68 @@ def test_patch_needs_revision_is_allowed(client, seeded):
     assert response.json()["status"] == "needs_revision"
 
 
+def test_template_id_can_be_corrected_in_draft(client, seeded):
+    """A draft is unreviewed, so fixing the template is a normal edit."""
+    created = create_proposal(client)
+    response = client.patch(
+        f"/api/sop-proposals/{created['id']}",
+        json={"template_id": OTHER_TEMPLATE_ID},
+        headers=headers(SUBMITTER),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["template_id"] == OTHER_TEMPLATE_ID
+
+
+def test_template_id_is_frozen_once_the_proposal_leaves_draft(client, seeded):
+    """The template *is* the review scope: repointing it would move approval.
+
+    ``ensure_sop_owner`` authorises the owner of ``proposal.template_id``, and
+    the transition-only audit trail cannot record a silent repoint, so a
+    submitter must withdraw and re-file instead of re-homing a reviewed
+    proposal under a different owner.
+    """
+    created = create_proposal(client)
+    reach_state(client, created["id"], "needs_revision")
+    before = events(client, created["id"])
+
+    response = client.patch(
+        f"/api/sop-proposals/{created['id']}",
+        json={"template_id": OTHER_TEMPLATE_ID},
+        headers=headers(SUBMITTER),
+    )
+
+    assert response.status_code == 422, response.text
+    detail = response.json()["detail"]
+    assert detail["code"] == "immutable_field"
+    assert detail["details"]["fields"] == ["template_id"]
+    assert detail["details"]["status"] == "needs_revision"
+    assert proposal(client, created["id"])["template_id"] == TEMPLATE_ID
+    assert len(events(client, created["id"])) == len(before)
+
+
+def test_framework_validation_errors_use_the_error_envelope(client, seeded):
+    """Bad UUID / oversized note / unknown route still answer ``detail.code``."""
+    created = create_proposal(client)
+
+    oversized_note = client.post(
+        f"/api/sop-proposals/{created['id']}/transitions",
+        json={"action": "submit", "note": "x" * 2001},
+        headers=headers(SUBMITTER),
+    )
+    assert oversized_note.status_code == 422
+    assert oversized_note.json()["detail"]["code"] == "invalid_request"
+    assert oversized_note.json()["detail"]["details"]["errors"][0]["pointer"] == "/body/note"
+
+    bad_uuid = client.get("/api/sop-proposals/not-a-uuid", headers=headers(SUBMITTER))
+    assert bad_uuid.status_code == 422
+    assert bad_uuid.json()["detail"]["code"] == "invalid_request"
+    assert bad_uuid.json()["detail"]["details"]["errors"][0]["pointer"] == "/path/proposal_id"
+
+    unknown_route = client.get("/api/sop-proposals-not-a-route", headers=headers(SUBMITTER))
+    assert unknown_route.status_code == 404
+    assert unknown_route.json()["detail"]["code"] == "not_found"
+
+
 @pytest.mark.parametrize("state", ["submitted", "in_review", "accepted", "scheduled"])
 def test_patch_is_rejected_outside_draft_and_needs_revision(client, seeded, state):
     created = create_proposal(client)

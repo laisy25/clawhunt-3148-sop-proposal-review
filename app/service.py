@@ -95,6 +95,22 @@ def update_proposal(
             },
         )
     document = apply_patch(payload, document_from_model(proposal))
+    # The template *is* the review scope: ``ensure_sop_owner`` authorises
+    # whoever owns ``proposal.template_id``.  Letting a submitter repoint the
+    # proposal at another template after it left ``draft`` would silently move
+    # the approval to a different owner, and the audit trail (transition-only)
+    # would not record it.  Correcting the template is therefore a draft-only
+    # edit; after that the submitter withdraws and files a new proposal.
+    if document["template_id"] != proposal.template_id and proposal.status != "draft":
+        raise Unprocessable(
+            "template_id can only change while the proposal is a draft",
+            code="immutable_field",
+            details={
+                "fields": ["template_id"],
+                "status": proposal.status,
+                "editable_statuses": ["draft"],
+            },
+        )
     for field, value in document.items():
         setattr(proposal, field, value)
     proposal.updated_by = principal.actor_id

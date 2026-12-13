@@ -9,6 +9,10 @@ Base path：`/api/sop-proposals`。身份头：`X-Actor-Id`（必填）、`X-Act
 {"detail": {"code": "illegal_transition", "message": "...", "details": {...}}}
 ```
 
+框架层就失败的请求（路径参数不是 UUID、`note` 超过 2000 字、流转体里有多余字段）
+也是这个信封：`422 invalid_request`，`details.errors[]` 每项带 `pointer` / `message` /
+`validator`。前端只按 `detail.code` 分支即可，不存在"第二种 422 形状"。
+
 ## POST /api/sop-proposals
 
 创建提案，状态固定为 `draft`，`submitter_id = 当前 actor`。请求体按
@@ -43,6 +47,10 @@ schema_validation_failed`，`details.errors[]` 带 JSON Pointer。
 - 状态不允许 → `409 status_not_editable`（`details.editable_statuses`）
 - 试图写 `status` / `reviewer_id` / `decision_note` / `target_version_no` →
   `422 immutable_field`
+- 离开 `draft` 之后改挂 `template_id` → `422 immutable_field`
+  （`details.fields = ["template_id"]`，`details.status` 是当前状态）。模板就是审批
+  范围，提交后改挂会把审批权静默换给另一个模板的负责人，而审计表只记状态流转；
+  模板选错请撤回后重建。
 - 合并后不是合法文档 → `422 schema_validation_failed`
 
 ```http
@@ -119,8 +127,10 @@ X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001
 | 403 | `not_submitter` | 非提交人修改/撤回/提交 |
 | 403 | `sop_owner_role_required` | 无 `sop_owner` / `sop_admin` 角色 |
 | 403 | `template_not_owned` | 有角色但不是该模板负责人 |
-| 404 | `not_found` | 提案不存在或不属于本组织 |
+| 404 | `not_found` | 提案不存在或不属于本组织；路由不存在也用它 |
+| 405 | `method_not_allowed` | 路径存在但动词不对 |
 | 409 | `illegal_transition` / `status_not_editable` | 状态机不允许 |
-| 422 | `schema_validation_failed` / `immutable_field` / `unknown_field` / `empty_patch` | 请求体不合契约 |
+| 422 | `invalid_request` | 框架层校验失败：路径/查询/请求体类型或长度不对、多余字段 |
+| 422 | `schema_validation_failed` / `immutable_field` / `unknown_field` / `empty_patch` | 请求体不合契约，或改了不可变字段（含提交后改挂 `template_id`） |
 | 422 | `unknown_action` / `target_version_required` / `invalid_target_version` | 流转参数不合契约 |
 | 422 | `invalid_status_filter` / `invalid_priority_filter` / `invalid_page` / `invalid_page_size` | 查询参数不合契约 |

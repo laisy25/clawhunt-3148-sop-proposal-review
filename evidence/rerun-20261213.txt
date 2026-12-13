@@ -1,84 +1,84 @@
 SOP improvement proposal register (S6-SOPR-013) - re-verification transcript
-collected: 2026-12-13T10:31:00+08:00 (Asia/Shanghai)
-host: Windows, PostgreSQL 16.9 (server_version_num 160009) at 127.0.0.1:55498
+collected: 2026-12-13T10:53:39+08:00 (Asia/Shanghai)
+host: Windows, PostgreSQL 16.9 (server_version_num 160009) at 127.0.0.1:55513
 python: 3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]
-deps: fastapi 0.141.1, SQLAlchemy 2.1.9, alembic 1.20.1, psycopg 3.3.9, jsonschema 4.26.0, pytest 9.2.0
-server: PostgreSQL 16.9, compiled by Visual C++ build 1943, 64-bit
+note: re-collected during the independent review round after the two fixes
+      (template_id frozen after draft; framework 422/404 use the error envelope)
 ==============================================================================
-## 1) full suite: python -m pytest (exit 0)
+## 1) full suite: python -m pytest (fresh bootstrap + full run)
 ------------------------------------------------------------------------------
 ============================= test session starts =============================
 platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0
-Using --randomly-seed=1984344801
-rootdir: C:\Users\36315\Documents\deepseek-harness\default-workspace\deliveries\clawhunt-3148
+Using --randomly-seed=3264961776
+rootdir: C:\Users\36315\Documents\deepseek-harness\default-workspace\review-3148\repo
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.15.1, hypothesis-6.170.28, locust-2.48.0, asyncio-1.5.0, cov-7.1.0, randomly-5.1.0, rerunfailures-16.7, xdist-3.8.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collected 101 items
+collected 104 items
 
-tests\test_schema_validation.py ..............                           [ 13%]
-tests\test_permissions.py ..........                                     [ 23%]
-tests\test_proposal_api.py ...........................                   [ 50%]
-tests\test_audit_events.py ...............                               [ 65%]
-tests\test_state_machine_illegal.py .................                    [ 82%]
-tests\test_state_machine_legal.py ............                           [ 94%]
-tests\test_migration.py ......                                           [100%]
+tests\test_state_machine_legal.py ............                           [ 11%]
+tests\test_permissions.py ..........                                     [ 21%]
+tests\test_state_machine_illegal.py .................                    [ 37%]
+tests\test_schema_validation.py ..............                           [ 50%]
+tests\test_proposal_api.py ..............................                [ 79%]
+tests\test_migration.py ......                                           [ 85%]
+tests\test_audit_events.py ...............                               [100%]
 
 ============================== warnings summary ===============================
-tests/test_schema_validation.py::test_duplicate_tags_are_rejected
+tests/test_state_machine_legal.py::test_legal_transition_is_allowed[draft--withdraw]
   C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 101 passed, 1 warning in 42.02s =======================
+======================= 104 passed, 1 warning in 48.62s =======================
 
-## 2) acceptance selections: -q runs (all exit 0)
+exit=0
+
+## 2) acceptance selections: -q runs
 ------------------------------------------------------------------------------
-task 3148 re-verification 2026-12-13 (PG 16.9 @ 127.0.0.1:55498)
-======================================================================
 $ python -m pytest tests/test_state_machine_legal.py -q
 ............                                                             [100%]
 ============================== warnings summary ===============================
-tests/test_state_machine_legal.py::test_legal_transition_is_allowed[draft--submit]
+tests/test_state_machine_legal.py::test_legal_transition_is_allowed[submitted--start_review]
   C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-12 passed, 1 warning in 3.13s
+12 passed, 1 warning in 3.30s
 exit=0
 ----------------------------------------------------------------------
 $ python -m pytest tests/test_state_machine_illegal.py -q
 .................                                                        [100%]
 ============================== warnings summary ===============================
-tests/test_state_machine_illegal.py::test_illegal_transition_returns_409[draft--accept]
+tests/test_state_machine_illegal.py::test_illegal_transition_returns_409[in_review--submit]
   C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-17 passed, 1 warning in 4.56s
+17 passed, 1 warning in 4.29s
 exit=0
 ----------------------------------------------------------------------
 $ python -m pytest tests/test_permissions.py -q
 ..........                                                               [100%]
 ============================== warnings summary ===============================
-tests/test_permissions.py::test_other_tenant_sees_nothing
+tests/test_permissions.py::test_sop_owner_can_review_after_being_scoped
   C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-10 passed, 1 warning in 3.29s
+10 passed, 1 warning in 3.18s
 exit=0
 ----------------------------------------------------------------------
 $ python -m pytest tests/test_audit_events.py -q
 ...............                                                          [100%]
 ============================== warnings summary ===============================
-tests/test_audit_events.py::test_revision_loop_is_fully_audited
+tests/test_audit_events.py::test_transition_appends_one_event_with_correct_statuses[needs_revision--submit]
   C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-15 passed, 1 warning in 3.91s
+15 passed, 1 warning in 3.59s
 exit=0
 ----------------------------------------------------------------------
 $ python -m pytest tests/test_migration.py -q
@@ -89,7 +89,7 @@ tests/test_migration.py::test_app_role_cannot_update_or_delete_audit_events
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-6 passed, 1 warning in 26.89s
+6 passed, 1 warning in 23.09s
 exit=0
 ----------------------------------------------------------------------
 
@@ -97,21 +97,18 @@ exit=0
 ------------------------------------------------------------------------------
 $ alembic upgrade head
 exit: 0
-
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 3148a1_sop_proposal, SOP improvement proposal register, append-only event trail, template owners.
 ------------------------------------------------------------------------------
 $ alembic downgrade -1
 exit: 0
-
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running downgrade 3148a1_sop_proposal -> , SOP improvement proposal register, append-only event trail, template owners.
 ------------------------------------------------------------------------------
 $ alembic upgrade head
 exit: 0
-
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 3148a1_sop_proposal, SOP improvement proposal register, append-only event trail, template owners.
@@ -119,6 +116,7 @@ INFO  [alembic.runtime.migration] Running upgrade  -> 3148a1_sop_proposal, SOP i
 $ alembic check
 exit: 0
 No new upgrade operations detected.
+
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
@@ -128,14 +126,8 @@ INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogener
 INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
 INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
 ------------------------------------------------------------------------------
-database: sop3148_mig
-alembic_version: 3148a1_sop_proposal
-tables: alembic_version, sop_improvement_proposal, sop_proposal_event, sop_template_owner
-grants sop3148_app on sop_improvement_proposal: DELETE, INSERT, SELECT, UPDATE
-grants sop3148_app on sop_proposal_event: INSERT, SELECT
-grants sop3148_app on sop_template_owner: DELETE, INSERT, SELECT, UPDATE
 
 ## 4) live HTTP run (uvicorn 127.0.0.1:18099, scripts/live_demo.py)
 ------------------------------------------------------------------------------
 wrote evidence/live-run.txt (all calls as expected), exit 0
-expected status codes observed: 200 / 201 / 200 / 403 / 409 / 200 / 200 / 403 / 200 / 422 / 200 / 200 / 200 / 200
+
