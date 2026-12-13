@@ -59,6 +59,9 @@ python -m pytest
 python scripts/collect_evidence.py
 ```
 
+`.env.example` 里放的就是第 2 步那组值：`SOP_ADMIN_DSN` 指向**应用库**、由属主连接；
+第 1 步的一次性超级用户 DSN 只走 `bootstrap_db.py --admin-dsn` 命令行参数，不从环境文件读。
+
 `pytest` 末行（2026-12-13 复审后实跑，PostgreSQL 16.9）：`104 passed, 1 warning in 50.32s`，
 exit 0（完整输出见 `evidence/tests.txt`；同日复跑转录 `evidence/rerun-20261213.txt` 的全量一次为
 `104 passed, 1 warning in 48.62s`）。
