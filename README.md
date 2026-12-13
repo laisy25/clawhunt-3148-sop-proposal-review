@@ -58,9 +58,11 @@ python -m pytest
 python scripts/collect_evidence.py
 ```
 
-`pytest` 末行：`101 passed, 1 warning in 35.83s`（完整输出见 `evidence/tests.txt`）。
-2026-12-12 复跑：`101 passed, 1 warning in 40.89s`，exit 0；四条验收分项与 alembic
-四条 CLI 的 exit code 见 `evidence/rerun-20261212.txt`。
+`pytest` 末行（2026-12-13 实跑，PostgreSQL 16.9）：`101 passed, 1 warning in 45.54s`，
+exit 0（完整输出见 `evidence/tests.txt`；同一次改稿的裸跑为 `101 passed, 1 warning in 42.02s`）。
+四条验收分项的 `-q` 复跑、alembic 四条 CLI 的 exit code、真 HTTP 全流程分别见
+`evidence/rerun-20261213.txt`、`evidence/alembic.txt`、`evidence/live-run.txt`；
+更早的 2026-12-12 记录保留在 `evidence/rerun-20261212.txt`。
 测试默认连 `127.0.0.1:55498`，可用 `SOP_TEST_PG_HOST` / `SOP_TEST_PG_PORT` /
 `SOP_TEST_ADMIN_DSN` / `SOP_TEST_APP_DSN` 覆盖，或用
 `SOP_TEST_SKIP_BOOTSTRAP=1` 复用已建好的库。
