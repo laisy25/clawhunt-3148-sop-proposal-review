@@ -245,9 +245,14 @@ def upgrade() -> None:
         bind = op.get_bind()
         identity = f'"{role}"'
         bind.execute(sa.text(f"GRANT USAGE ON SCHEMA public TO {identity}"))
+        # No DELETE on any table.  The runtime never hard-deletes a proposal
+        # (removal is ``deleted_at``), and DELETE on the proposal table would
+        # let the runtime role erase audit rows through the event table's
+        # ``ON DELETE CASCADE`` -- i.e. rewrite history without ever touching
+        # ``sop_proposal_event``.  Append-only therefore starts here.
         bind.execute(
             sa.text(
-                "GRANT SELECT, INSERT, UPDATE, DELETE "
+                "GRANT SELECT, INSERT, UPDATE "
                 f"ON sop_improvement_proposal, sop_template_owner TO {identity}"
             )
         )

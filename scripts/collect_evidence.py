@@ -205,12 +205,16 @@ def run_schema() -> None:
         lines.append("")
         lines.append("== can the runtime role rewrite history?")
         for privilege, statement in (
-            ("UPDATE", "SELECT has_table_privilege(:role, 'sop_proposal_event', 'UPDATE')"),
-            ("DELETE", "SELECT has_table_privilege(:role, 'sop_proposal_event', 'DELETE')"),
-            ("TRUNCATE", "SELECT has_table_privilege(:role, 'sop_proposal_event', 'TRUNCATE')"),
+            ("UPDATE event", "SELECT has_table_privilege(:role, 'sop_proposal_event', 'UPDATE')"),
+            ("DELETE event", "SELECT has_table_privilege(:role, 'sop_proposal_event', 'DELETE')"),
+            ("TRUNCATE event", "SELECT has_table_privilege(:role, 'sop_proposal_event', 'TRUNCATE')"),
+            (
+                "DELETE proposal",
+                "SELECT has_table_privilege(:role, 'sop_improvement_proposal', 'DELETE')",
+            ),
         ):
             allowed = conn.execute(text(statement), {"role": APP_ROLE}).scalar_one()
-            lines.append(f"   {privilege:9} -> {'ALLOWED' if allowed else 'denied'}")
+            lines.append(f"   {privilege:16} -> {'ALLOWED' if allowed else 'denied'}")
     engine.dispose()
     write("schema.txt", "\n".join(lines) + "\n")
 

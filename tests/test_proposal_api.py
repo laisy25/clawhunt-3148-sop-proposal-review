@@ -106,11 +106,29 @@ def test_template_id_is_frozen_once_the_proposal_leaves_draft(client, seeded):
     proposal under a different owner.
     """
     created = create_proposal(client)
-    reach_state(client, created["id"], "needs_revision")
-    before = events(client, created["id"])
+    pid = created["id"]
+
+    # submitted / in_review are read-only as a whole: 409 before any field
+    # reasoning, for template_id and for ordinary fields alike.
+    transition(client, pid, "submit")
+    for step in (None, "start_review"):
+        if step:
+            transition(client, pid, step, actor=OWNER, roles=OWNER_ROLES)
+        for payload in ({"template_id": OTHER_TEMPLATE_ID}, {"title": "改名试试"}):
+            response = client.patch(
+                f"/api/sop-proposals/{pid}", json=payload, headers=headers(SUBMITTER)
+            )
+            assert response.status_code == 409, response.text
+            assert response.json()["detail"]["code"] == "status_not_editable"
+
+    # needs_revision is editable again, but the template stays frozen: 422.
+    transition(
+        client, pid, "request_revision", actor=OWNER, roles=OWNER_ROLES, note="补数据"
+    )
+    before = events(client, pid)
 
     response = client.patch(
-        f"/api/sop-proposals/{created['id']}",
+        f"/api/sop-proposals/{pid}",
         json={"template_id": OTHER_TEMPLATE_ID},
         headers=headers(SUBMITTER),
     )
@@ -120,8 +138,17 @@ def test_template_id_is_frozen_once_the_proposal_leaves_draft(client, seeded):
     assert detail["code"] == "immutable_field"
     assert detail["details"]["fields"] == ["template_id"]
     assert detail["details"]["status"] == "needs_revision"
-    assert proposal(client, created["id"])["template_id"] == TEMPLATE_ID
-    assert len(events(client, created["id"])) == len(before)
+    assert proposal(client, pid)["template_id"] == TEMPLATE_ID
+    assert len(events(client, pid)) == len(before)
+
+    # An ordinary field is *not* locked in needs_revision.
+    response = client.patch(
+        f"/api/sop-proposals/{pid}",
+        json={"title": "补数据后的标题"},
+        headers=headers(SUBMITTER),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["title"] == "补数据后的标题"
 
 
 def test_framework_validation_errors_use_the_error_envelope(client, seeded):

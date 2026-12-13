@@ -153,6 +153,10 @@ def test_app_role_cannot_update_or_delete_audit_events(client, seeded, app_engin
         "UPDATE sop_proposal_event SET to_status = 'released' WHERE proposal_id = :pid",
         "DELETE FROM sop_proposal_event WHERE proposal_id = :pid",
         "TRUNCATE sop_proposal_event",
+        # The audit table is reachable through the proposal FK's ON DELETE
+        # CASCADE, so "no DELETE on the audit table" is only half the story:
+        # the runtime role must not be able to delete the proposal either.
+        "DELETE FROM sop_improvement_proposal WHERE id = :pid",
     ):
         with pytest.raises(Exception) as excinfo:
             with app_engine.begin() as conn:
@@ -161,6 +165,15 @@ def test_app_role_cannot_update_or_delete_audit_events(client, seeded, app_engin
         assert "permission denied" in message or "insufficientprivilege" in message, (
             f"{statement} should be refused by the database, got: {excinfo.value}"
         )
+
+    # Nothing was erased on the way through the failed attempts.
+    assert len(events(client, created["id"])) == 1
+    with app_engine.connect() as conn:
+        remaining = conn.execute(
+            text("SELECT count(*) FROM sop_proposal_event WHERE proposal_id = :pid"),
+            {"pid": created["id"]},
+        ).scalar_one()
+    assert remaining == 1
 
 
 def test_audit_event_timestamp_ordering_is_stable(client, seeded):

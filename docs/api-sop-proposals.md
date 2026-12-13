@@ -47,10 +47,11 @@ schema_validation_failed`，`details.errors[]` 带 JSON Pointer。
 - 状态不允许 → `409 status_not_editable`（`details.editable_statuses`）
 - 试图写 `status` / `reviewer_id` / `decision_note` / `target_version_no` →
   `422 immutable_field`
-- 离开 `draft` 之后改挂 `template_id` → `422 immutable_field`
-  （`details.fields = ["template_id"]`，`details.status` 是当前状态）。模板就是审批
-  范围，提交后改挂会把审批权静默换给另一个模板的负责人，而审计表只记状态流转；
-  模板选错请撤回后重建。
+- 在 `needs_revision` 改挂 `template_id` → `422 immutable_field`
+  （`details.fields = ["template_id"]`，`details.status` 是当前状态）。`submitted` /
+  `in_review` 等整条不可改的状态先返回上面的 `409 status_not_editable`（任何字段都
+  不可改）。模板就是审批范围，提交后改挂会把审批权静默换给另一个模板的负责人，
+  而审计表只记状态流转；模板选错请撤回后重建。
 - 合并后不是合法文档 → `422 schema_validation_failed`
 
 ```http

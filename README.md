@@ -31,7 +31,7 @@ evidence/                 tests.txt、alembic.txt、openapi.json、schema.txt、
 
 ## 运行与测试
 
-依赖 PostgreSQL 16（本仓库在 16.9 上验证）。所有连接串来自环境变量，仓库内没有
+依赖 PostgreSQL 16（交付机 16.9、本轮复核机 16.2 均跑过全套）。所有连接串来自环境变量，仓库内没有
 任何 DSN、口令或真实数据。
 
 ```bash
@@ -59,12 +59,15 @@ python -m pytest
 python scripts/collect_evidence.py
 ```
 
+> Windows PowerShell 下把 `export NAME=value` 换成 `$env:NAME="value"`，把
+> `"$SOP_ADMIN_DSN"` 换成 `$env:SOP_ADMIN_DSN`，其余命令原样可跑。
+
 `.env.example` 里放的就是第 2 步那组值：`SOP_ADMIN_DSN` 指向**应用库**、由属主连接；
 第 1 步的一次性超级用户 DSN 只走 `bootstrap_db.py --admin-dsn` 命令行参数，不从环境文件读。
 
-`pytest` 末行（2026-12-13 复审后实跑，PostgreSQL 16.9）：`104 passed, 1 warning in 50.32s`，
-exit 0（完整输出见 `evidence/tests.txt`；同日复跑转录 `evidence/rerun-20261213.txt` 的全量一次为
-`104 passed, 1 warning in 48.62s`）。
+`pytest` 末行（本 commit 复跑，PostgreSQL 16.2）：`104 passed, 1 warning in 39.49s`，
+exit 0（完整输出见 `evidence/tests.txt`；同一个 commit 的五条验收分项、alembic 四条
+CLI 与真 HTTP 转录见 `evidence/rerun-20261213.txt`）。
 四条验收分项的 `-q` 复跑、alembic 四条 CLI 的 exit code、真 HTTP 全流程分别见
 `evidence/rerun-20261213.txt`、`evidence/alembic.txt`、`evidence/live-run.txt`；
 更早的 2026-12-12 记录保留在 `evidence/rerun-20261212.txt`。
@@ -193,9 +196,11 @@ scheduled      --release-->         released
 
 - 仓库内全部为虚构示例数据（虚构模板、虚构提案、`example.invalid` 链接），无真实
   个人信息或企业信息，不含客户名称。
-- 审计只追加：应用层无 UPDATE/DELETE 代码路径；数据库层对应用角色只
-  `GRANT SELECT, INSERT`，`UPDATE/DELETE/TRUNCATE` 被 PostgreSQL 拒绝（42501），
-  有测试直接以应用角色验证。
+- 审计只追加：应用层无 UPDATE/DELETE 代码路径；数据库层对应用角色，
+  `sop_proposal_event` 只 `GRANT SELECT, INSERT`，`UPDATE/DELETE/TRUNCATE` 被
+  PostgreSQL 拒绝（42501）；提案表**不授 DELETE**（删除一律是 `deleted_at` 软删），
+  所以审计行既不能被直接删，也不能经外键 `ON DELETE CASCADE` 间接删掉。测试以应用
+  角色逐条验证这四条路径。
 - 配置与密钥只从环境变量读取；未引入任何向境外发送数据的第三方 SDK。
 - 本单信息仅用于完成本单。
 
@@ -217,7 +222,8 @@ scheduled      --release-->         released
 - 不含前端页面、消息通知、附件上传（`evidence_links` 只存链接）。
 - 不含跨组织的提案迁移、批量导入、导出。
 - 审计表未做分区/归档；数据量增长后可按 `created_at` 月分区，属后续工单。
-- 提案软删除仅支持运营后台直接置 `deleted_at`，本单未开放删除接口。
+- 提案软删除仅支持运营后台直接置 `deleted_at`（`UPDATE`），本单未开放删除接口；
+  应用角色也没有任何表的 `DELETE` 权限，硬删只能由属主/DBA 做。
 - **正文修改不写审计事件**：工单把 `sop_proposal_event` 定义为"每次流转一条"
   （`from_status`/`to_status`），所以 `PATCH` 只更新正文、不追加事件，也没有正文版本
   快照。正因如此，`template_id` 离开 `draft` 后一律冻结——否则"审批范围属于哪个模板

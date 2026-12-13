@@ -34,6 +34,6 @@ INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogener
 database: sop3148_mig
 alembic_version: 3148a1_sop_proposal
 tables: alembic_version, sop_improvement_proposal, sop_proposal_event, sop_template_owner
-grants sop3148_app on sop_improvement_proposal: DELETE, INSERT, SELECT, UPDATE
+grants sop3148_app on sop_improvement_proposal: INSERT, SELECT, UPDATE
 grants sop3148_app on sop_proposal_event: INSERT, SELECT
-grants sop3148_app on sop_template_owner: DELETE, INSERT, SELECT, UPDATE
+grants sop3148_app on sop_template_owner: INSERT, SELECT, UPDATE

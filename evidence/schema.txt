@@ -1,5 +1,5 @@
 PostgreSQL schema dump (application database)
-version: 16.9
+version: 16.2
 
 == sop_improvement_proposal
    id                       uuid                       null=NO  default=gen_random_uuid()
@@ -78,11 +78,12 @@ version: 16.9
    CREATE UNIQUE INDEX uq_sop_template_owner_scope ON public.sop_template_owner USING btree (org_id, template_id)
 
 == grants for runtime role sop3148_app
-   sop_improvement_proposal     DELETE, INSERT, SELECT, UPDATE
+   sop_improvement_proposal     INSERT, SELECT, UPDATE
    sop_proposal_event           INSERT, SELECT
-   sop_template_owner           DELETE, INSERT, SELECT, UPDATE
+   sop_template_owner           INSERT, SELECT, UPDATE
 
 == can the runtime role rewrite history?
-   UPDATE    -> denied
-   DELETE    -> denied
-   TRUNCATE  -> denied
+   UPDATE event     -> denied
+   DELETE event     -> denied
+   TRUNCATE event   -> denied
+   DELETE proposal  -> denied
