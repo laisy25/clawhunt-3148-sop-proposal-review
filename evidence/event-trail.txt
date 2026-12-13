@@ -1,0 +1,23 @@
+SOP improvement proposal register (S6-SOPR-013) - audit trail, queried from PostgreSQL 16.9
+collected: 2026-12-13T10:33:00+08:00 (Asia/Shanghai)
+database: sop3148 @ 127.0.0.1:55498, role sop3148_owner (read-only SELECT)
+proposal: 71a512dd-d25f-4017-9daa-525796d42226 (created by scripts/live_demo.py)
+------------------------------------------------------------------------------
+$ SELECT count(*) AS events FROM sop_proposal_event WHERE proposal_id = '71a512dd-d25f-4017-9daa-525796d42226';
+ events 
+--------
+      6
+(1 row)
+
+
+$ SELECT from_status, to_status, action, note, actor_id FROM sop_proposal_event WHERE proposal_id = '71a512dd-d25f-4017-9daa-525796d42226' ORDER BY created_at;
+ from_status | to_status |    action    |          note           |               actor_id               
+-------------+-----------+--------------+-------------------------+--------------------------------------
+             | draft     | create       |                         | aaaaaaaa-0000-4000-8000-000000000001
+ draft       | submitted | submit       | live demo: submit       | aaaaaaaa-0000-4000-8000-000000000001
+ submitted   | in_review | start_review | live demo: start_review | bbbbbbbb-0000-4000-8000-000000000002
+ in_review   | accepted  | accept       | 同意，纳入 12 版        | bbbbbbbb-0000-4000-8000-000000000002
+ accepted    | scheduled | schedule     |                         | bbbbbbbb-0000-4000-8000-000000000002
+ scheduled   | released  | release      | 12 版已发布             | bbbbbbbb-0000-4000-8000-000000000002
+(6 rows)
+

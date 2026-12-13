@@ -25,7 +25,8 @@ docs/api-sop-proposals.md 接口参考（含错误码与示例）
 tests/                    101 条用例（真库、真迁移、真 403/409/422）
 scripts/bootstrap_db.py   建角色/建库/迁移
 scripts/collect_evidence.py  生成 evidence/
-evidence/                 tests.txt、alembic.txt、openapi.json、schema.txt、live-run.txt
+evidence/                 tests.txt、alembic.txt、openapi.json、schema.txt、live-run.txt、
+                          rerun-20261213.txt（2026-12-13 复跑转录）、event-trail.txt（真库审计轨迹）
 ```
 
 ## 运行与测试
