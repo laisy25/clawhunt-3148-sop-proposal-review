@@ -64,19 +64,38 @@ X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001
 ## POST /api/sop-proposals/{id}/transitions
 
 ```json
-{"action": "accept", "note": "纳入 12 版", "target_version_no": null}
+{"action": "needs_revision", "note": "补一份排队时长截图"}
 ```
 
-`action` 取值：`submit`、`withdraw`、`start_review`、`accept`、`reject`、
-`request_revision`、`schedule`、`release`。`note` ≤ 2000 字；
-`schedule` 必须带 `target_version_no`（`12` / `1.4` / `v2.0.1`）。
+`action` 取值（9 个可接受 token）：`submit`、`withdraw`、`start_review`、`accept`、
+`reject`、`needs_revision`、`schedule`、`release`，以及兼容别名 `request_revision`
+（归一为 `needs_revision`，不增加边、能力或审计动作名；审计 `action` 与错误详情只记
+规范名）。**退回修改按订单用 `needs_revision`**（仅 `in_review` 可用，sop_owner）。
+`note` ≤ 2000 字；`schedule` 必须带 `target_version_no`（`12` / `1.4` / `v2.0.1`）。
+
+成功返回更新后的提案。例如 `in_review` 下由该模板 SOP 负责人发
+`{"action": "needs_revision", "note": "补一份排队时长截图"}` → `200`：
+
+```json
+{
+  "id": "…",
+  "status": "needs_revision",
+  "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+  "decision_note": "补一份排队时长截图",
+  "target_version_no": null
+}
+```
+
+同一请求改用别名 `{"action": "request_revision", "note": "…"}` 同样 `200`、状态
+`needs_revision`，审计事件 `action` 记 `needs_revision`；从 `submitted` 等错误状态发
+`request_revision` 仍 `409`，`details.action` 为规范名 `needs_revision`。
 
 | 情况 | 响应 |
 | --- | --- |
 | 成功 | `200`，返回更新后的提案（含 `reviewer_id` / `decision_note` / `target_version_no`） |
-| 未知 action | `422 unknown_action`（`details.allowed_actions`） |
+| 未知 action | `422 unknown_action`（`details.allowed_actions` 为 9 个可接受 token，`details.action_aliases` 给别名映射） |
 | 无权 | `403 not_submitter` / `sop_owner_role_required` / `template_not_owned` |
-| 非法流转 | `409 illegal_transition` |
+| 非法流转 | `409 illegal_transition`（`details.action` 为规范名，`details.allowed_actions` 为当前状态可用规范动作） |
 | `schedule` 缺版本号 | `422 target_version_required` |
 | 版本号格式错 | `422 invalid_target_version` |
 
@@ -118,7 +137,10 @@ X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001
 ## GET /api/sop-proposals/meta
 
 状态机图（`statuses`、`terminal_statuses`、`transitions[]`，每条含 `from`、
-`action`、`to`、`capability`、`requires_target_version_no`）。前端按钮由此渲染。
+`action`、`to`、`capability`、`requires_target_version_no`）。`transitions` 只发布
+10 条规范边（退回修改为 `needs_revision`）；`actions` 列出 9 个可接受 token（8 规范 +
+1 别名），`action_aliases` 给出 `{"request_revision": "needs_revision"}`。
+前端按钮由此渲染。
 
 ## 错误码
 

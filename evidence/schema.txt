@@ -1,5 +1,5 @@
 PostgreSQL schema dump (application database)
-version: 16.2
+version: 16.9
 
 == sop_improvement_proposal
    id                       uuid                       null=NO  default=gen_random_uuid()

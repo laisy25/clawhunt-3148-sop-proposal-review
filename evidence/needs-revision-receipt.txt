@@ -1,0 +1,569 @@
+SOP improvement proposal register (S6-SOPR-013) -- needs_revision receipt
+collected: 2026-12-19T06:54:32+00:00
+base url:  http://127.0.0.1:18199
+server:    uvicorn + PostgreSQL 16 (real HTTP, real database)
+------------------------------------------------------------------------------
+
+-- setup: create a draft proposal as the submitter
+OK   POST /api/sop-proposals -> 201 (expected 201)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   request : {"template_id": "33333333-3333-4333-8333-333333333331", "title": "签到台排队超过 15 分钟时的分流步骤", "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。", "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。", "priority": "high", "affected_step_no": 3, "tags": ["签到", "排队"]}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的分流步骤",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "draft",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": null,
+       "decision_note": null,
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.751016+08:00",
+       "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "deleted_at": null
+     }
+
+-- setup: submit
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   request : {"action": "submit", "note": "提交评审"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的分流步骤",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "submitted",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": null,
+       "decision_note": null,
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.757570+08:00",
+       "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "deleted_at": null
+     }
+
+-- setup: start review (the template's SOP owner)
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "start_review", "note": "开始评审"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的分流步骤",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "in_review",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": null,
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.763353+08:00",
+       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+       "deleted_at": null
+     }
+
+== 3) non-owner tries needs_revision on an in_review proposal (expect 403)
+
+-- plain member, no sop_owner role
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 403 (expected 403)
+   X-Actor-Id: cccccccc-0000-4000-8000-000000000003   X-Actor-Roles: member
+   request : {"action": "needs_revision", "note": "越权退回"}
+   response:
+     {
+       "detail": {
+         "code": "sop_owner_role_required",
+         "message": "this action requires the SOP owner role",
+         "details": {
+           "roles": [
+             "member"
+           ]
+         }
+       }
+     }
+
+-- sop_owner role, but scoped to another template
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 403 (expected 403)
+   X-Actor-Id: dddddddd-0000-4000-8000-000000000004   X-Actor-Roles: member,sop_owner
+   request : {"action": "needs_revision", "note": "越权退回"}
+   response:
+     {
+       "detail": {
+         "code": "template_not_owned",
+         "message": "this action requires ownership of the proposal's SOP template",
+         "details": {
+           "template_id": "33333333-3333-4333-8333-333333333331",
+           "actor_id": "dddddddd-0000-4000-8000-000000000004"
+         }
+       }
+     }
+
+== 1) the order's action name: needs_revision (expect 200)
+
+-- template SOP owner sends the order's action name
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "needs_revision", "note": "补一份排队时长截图"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的分流步骤",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "needs_revision",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "补一份排队时长截图",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.778122+08:00",
+       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+       "deleted_at": null
+     }
+
+-- audit trail after needs_revision (GET .../events)
+OK   GET /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/events -> 200 (expected 200)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   response:
+     {
+       "items": [
+         {
+           "id": "d89c5aba-3012-4e3d-9791-d5b29887f6a1",
+           "proposal_id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+           "from_status": null,
+           "to_status": "draft",
+           "action": "create",
+           "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+           "note": null,
+           "created_at": "2026-12-19T14:54:32.752259+08:00"
+         },
+         {
+           "id": "df6ca89f-17df-44a0-a958-8c273dd0e1de",
+           "proposal_id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+           "from_status": "draft",
+           "to_status": "submitted",
+           "action": "submit",
+           "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+           "note": "提交评审",
+           "created_at": "2026-12-19T14:54:32.759352+08:00"
+         },
+         {
+           "id": "c47d37ce-f6ea-4763-b8f1-dd2ec36fc03d",
+           "proposal_id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+           "from_status": "submitted",
+           "to_status": "in_review",
+           "action": "start_review",
+           "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+           "note": "开始评审",
+           "created_at": "2026-12-19T14:54:32.765715+08:00"
+         },
+         {
+           "id": "75376d55-860b-4a51-b560-ade0a047ae48",
+           "proposal_id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+           "from_status": "in_review",
+           "to_status": "needs_revision",
+           "action": "needs_revision",
+           "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+           "note": "补一份排队时长截图",
+           "created_at": "2026-12-19T14:54:32.780146+08:00"
+         }
+       ]
+     }
+
+-- the submitter edits the proposal in needs_revision
+OK   PATCH /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf -> 200 (expected 200)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   request : {"title": "签到台排队超过 15 分钟时的双队列分流（修订）"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "needs_revision",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "补一份排队时长截图",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.791067+08:00",
+       "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "deleted_at": null
+     }
+
+== 2) the compatibility alias request_revision (expect 200, same edge)
+
+-- setup: resubmit
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   request : {"action": "submit", "note": "已按意见补充"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "submitted",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "补一份排队时长截图",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.796312+08:00",
+       "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "deleted_at": null
+     }
+
+-- setup: start review again
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "start_review", "note": "再次评审"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "in_review",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "补一份排队时长截图",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.801151+08:00",
+       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+       "deleted_at": null
+     }
+
+-- SOP owner sends the legacy alias
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "request_revision", "note": "别名同样退回"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "needs_revision",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "别名同样退回",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.806783+08:00",
+       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+       "deleted_at": null
+     }
+
+== 4) illegal transitions still 409 (state and audit unchanged)
+
+-- needs_revision while already in needs_revision
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 409 (expected 409)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "needs_revision", "note": "重复退回"}
+   response:
+     {
+       "detail": {
+         "code": "illegal_transition",
+         "message": "action 'needs_revision' is not allowed from status 'needs_revision'",
+         "details": {
+           "status": "needs_revision",
+           "action": "needs_revision",
+           "allowed_actions": [
+             "submit"
+           ]
+         }
+       }
+     }
+
+-- setup: resubmit after the alias
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   request : {"action": "submit", "note": "再次提交"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "submitted",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "别名同样退回",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.820594+08:00",
+       "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "deleted_at": null
+     }
+
+-- setup: start review again
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "start_review", "note": "再次受理"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "in_review",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "别名同样退回",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.826459+08:00",
+       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+       "deleted_at": null
+     }
+
+-- setup: accept
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 200 (expected 200)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "accept", "note": "同意，纳入 12 版"}
+   response:
+     {
+       "id": "880075cc-6c31-49c3-8196-1fc50ba93baf",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的双队列分流（修订）",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "accepted",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": "bbbbbbbb-0000-4000-8000-000000000002",
+       "decision_note": "同意，纳入 12 版",
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.751016+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.832234+08:00",
+       "updated_by": "bbbbbbbb-0000-4000-8000-000000000002",
+       "deleted_at": null
+     }
+
+-- needs_revision on an accepted proposal
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 409 (expected 409)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "needs_revision", "note": "已通过不能再退回"}
+   response:
+     {
+       "detail": {
+         "code": "illegal_transition",
+         "message": "action 'needs_revision' is not allowed from status 'accepted'",
+         "details": {
+           "status": "accepted",
+           "action": "needs_revision",
+           "allowed_actions": [
+             "schedule"
+           ]
+         }
+       }
+     }
+
+-- the alias from accepted is normalised and still 409
+OK   POST /api/sop-proposals/880075cc-6c31-49c3-8196-1fc50ba93baf/transitions -> 409 (expected 409)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "request_revision", "note": "别名也不能越状态"}
+   response:
+     {
+       "detail": {
+         "code": "illegal_transition",
+         "message": "action 'needs_revision' is not allowed from status 'accepted'",
+         "details": {
+           "status": "accepted",
+           "action": "needs_revision",
+           "allowed_actions": [
+             "schedule"
+           ]
+         }
+       }
+     }
+
+-- setup: a second draft proposal for the draft-state case
+OK   POST /api/sop-proposals -> 201 (expected 201)
+   X-Actor-Id: aaaaaaaa-0000-4000-8000-000000000001   X-Actor-Roles: member
+   request : {"template_id": "33333333-3333-4333-8333-333333333331", "title": "签到台排队超过 15 分钟时的分流步骤", "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。", "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。", "priority": "high", "affected_step_no": 3, "tags": ["签到", "排队"]}
+   response:
+     {
+       "id": "cc8951e2-dd9c-4299-bfd6-7084f5ab60ff",
+       "org_id": "11111111-1111-4111-8111-111111111111",
+       "site_id": "22222222-2222-4222-8222-222222222222",
+       "template_id": "33333333-3333-4333-8333-333333333331",
+       "title": "签到台排队超过 15 分钟时的分流步骤",
+       "problem_statement": "周五下午签到台单队列排队超过 15 分钟，会员在门口滞留。",
+       "proposed_change": "把签到拆成预登记与现场两条队列，现场队列超过 8 人时开第二条。",
+       "expected_impact": null,
+       "priority": "high",
+       "affected_step_no": 3,
+       "tags": [
+         "签到",
+         "排队"
+       ],
+       "evidence_links": [],
+       "status": "draft",
+       "submitter_id": "aaaaaaaa-0000-4000-8000-000000000001",
+       "reviewer_id": null,
+       "decision_note": null,
+       "target_version_no": null,
+       "created_at": "2026-12-19T14:54:32.844005+08:00",
+       "created_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "updated_at": "2026-12-19T14:54:32.844005+08:00",
+       "updated_by": "aaaaaaaa-0000-4000-8000-000000000001",
+       "deleted_at": null
+     }
+
+-- needs_revision on a draft proposal
+OK   POST /api/sop-proposals/cc8951e2-dd9c-4299-bfd6-7084f5ab60ff/transitions -> 409 (expected 409)
+   X-Actor-Id: bbbbbbbb-0000-4000-8000-000000000002   X-Actor-Roles: member,sop_owner
+   request : {"action": "needs_revision", "note": "未受理不能退回"}
+   response:
+     {
+       "detail": {
+         "code": "illegal_transition",
+         "message": "action 'needs_revision' is not allowed from status 'draft'",
+         "details": {
+           "status": "draft",
+           "action": "needs_revision",
+           "allowed_actions": [
+             "submit",
+             "withdraw"
+           ]
+         }
+       }
+     }
+

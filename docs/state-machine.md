@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `draft` | 提交人正在写 | `submit` → `submitted`；`withdraw` → `withdrawn` |
 | `submitted` | 已提交，待负责人受理 | `start_review` → `in_review`；`withdraw` → `withdrawn` |
-| `in_review` | 负责人评审中 | `accept` / `reject` / `request_revision` |
+| `in_review` | 负责人评审中 | `accept` / `reject` / `needs_revision`（别名 `request_revision`） |
 | `needs_revision` | 退回补充，提交人可改 | `submit` → `submitted` |
 | `accepted` | 评审通过，待排版本 | `schedule` → `scheduled` |
 | `scheduled` | 已绑定目标版本 | `release` → `released` |
@@ -29,12 +29,31 @@
 | 5 | `needs_revision` | `submit` | `submitted` | submitter | `note` 可选 | 写事件（保留上一轮评审意见） |
 | 6 | `in_review` | `accept` | `accepted` | sop_owner | `note` 可选 | `reviewer_id`、`decision_note` |
 | 7 | `in_review` | `reject` | `rejected` | sop_owner | `note` 可选 | `reviewer_id`、`decision_note` |
-| 8 | `in_review` | `request_revision` | `needs_revision` | sop_owner | `note` 建议填写 | `reviewer_id`、`decision_note` |
+| 8 | `in_review` | `needs_revision` | `needs_revision` | sop_owner | `note` 建议填写 | `reviewer_id`、`decision_note` |
 | 9 | `accepted` | `schedule` | `scheduled` | sop_owner | `target_version_no` 必填 | 绑定 `target_version_no` |
 | 10 | `scheduled` | `release` | `released` | sop_owner | `note` 可选 | 状态置 `released`，版本绑定保留 |
 
 表外的任何 (status, action) 组合返回 409 `illegal_transition`，响应体
 `details.allowed_actions` 给出该状态当前可用的动作，前端据此禁用按钮而不是靠猜。
+
+## 动作名与别名
+
+订单里退回修改的 action 是 `needs_revision`（`in_review → needs_revision`，sop_owner）。
+首版实现的 `request_revision` 保留为**兼容别名**：
+
+- `app/service.py::apply_transition` 入口用 `state_machine.canonical_action` 归一，
+  之后的能力判定（`ensure_capability`）、状态机查表、`decision_note` 与审计 `action`
+  都只看规范名 `needs_revision`；别名不增加边、不增加能力。
+- 别名从错误状态发出仍 409，`IllegalTransition` 的 `action` 与
+  `details.allowed_actions` 都是规范名（例如从 `submitted` 发 `request_revision` →
+  409，`details.action = "needs_revision"`，且不在 `allowed_actions` 内）。
+- `GET /api/sop-proposals/meta` 的 `transitions` 只发布 10 条规范边；
+  `actions` 列出 9 个可接受 token（8 规范 + 1 别名），`action_aliases` 给出
+  `{"request_revision": "needs_revision"}`。
+- `/openapi.json` 的 `TransitionRequest.action` 带 `enum`（含 `needs_revision` 与
+  `request_revision`）与 `x-action-aliases`；未知 action 由 service 返回
+  `422 unknown_action`，`details.allowed_actions` 为 9 个可接受 token。
+- 审计表的 `action` 一律记规范名：`request_revision` 不会出现在 `sop_proposal_event`。
 
 ## 能力
 

@@ -14,6 +14,8 @@ DESCRIPTION = """
 * 状态机：draft → submitted → in_review → accepted / rejected / needs_revision；
   needs_revision 可重新 submitted；accepted → scheduled → released；
   draft 与 submitted 可 withdrawn。
+* 退回修改的 action 为 `needs_revision`（SOP 负责人）；`request_revision` 保留为
+  兼容别名，归一为 `needs_revision`，不增加边。
 * 非法流转 409，越权 403，每次流转写一条 `sop_proposal_event` 审计事件。
 * 身份来自 S2-IAM 接口桩：`X-Actor-Id` / `X-Actor-Roles` / `X-Org-Id` / `X-Site-Id`。
 """.strip()

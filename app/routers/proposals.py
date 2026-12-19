@@ -38,10 +38,18 @@ _CREATE_EXTRA = {
 
 @router.get("/meta")
 def get_state_machine() -> dict[str, Any]:
-    """Published graph: the front-end renders buttons from this, not from code."""
+    """Published graph: the front-end renders buttons from this, not from code.
+
+    ``transitions`` publishes the canonical actions only.  ``actions`` lists
+    every accepted input token and ``action_aliases`` maps the compatibility
+    spellings (``request_revision``) to their canonical target; aliases never
+    add an edge, they are normalised before permission and state checks.
+    """
     return {
         "statuses": list(state_machine.STATUSES),
         "terminal_statuses": sorted(state_machine.TERMINAL_STATUSES),
+        "actions": sorted(state_machine.ACCEPTED_ACTIONS),
+        "action_aliases": dict(state_machine.ACTION_ALIASES),
         "transitions": state_machine.describe(),
     }
 

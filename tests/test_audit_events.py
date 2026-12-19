@@ -88,9 +88,35 @@ def test_revision_loop_is_fully_audited(client, seeded):
 
     trail = [(event["from_status"], event["to_status"], event["action"]) for event in events(client, created["id"])]
     assert trail[-2:] == [
-        ("in_review", "needs_revision", "request_revision"),
+        ("in_review", "needs_revision", "needs_revision"),
         ("needs_revision", "submitted", "submit"),
     ]
+
+
+def test_alias_transition_is_audited_once_as_needs_revision(client, seeded):
+    """``request_revision`` is normalised: one row, canonical action, correct from/to."""
+    created = create_proposal(client)
+    reach_state(client, created["id"], "in_review")
+    before = events(client, created["id"])
+
+    response = transition(
+        client,
+        created["id"],
+        "request_revision",
+        actor=OWNER,
+        roles=OWNER_ROLES,
+        note="改用订单动作名回退",
+    )
+    assert response.status_code == 200, response.text
+
+    after = events(client, created["id"])
+    assert len(after) == len(before) + 1
+    event = after[-1]
+    assert event["from_status"] == "in_review"
+    assert event["to_status"] == "needs_revision"
+    assert event["action"] == "needs_revision"
+    assert event["actor_id"] == OWNER
+    assert event["note"] == "改用订单动作名回退"
 
 
 def test_failed_transition_writes_no_event(client, seeded):

@@ -61,6 +61,47 @@ def test_sop_owner_of_another_template_returns_403(client, seeded):
     assert len(events(client, created["id"])) == len(previous)
 
 
+def test_non_sop_owner_needs_revision_returns_403(client, seeded):
+    """The order's send-back action ``needs_revision`` is SOP-owner-only.
+
+    Both halves of the capability are checked: a plain member lacks the role,
+    and a SOP owner scoped to another template lacks the scope.
+    """
+    created = create_proposal(client)
+    reach_state(client, created["id"], "in_review")
+    before = events(client, created["id"])
+
+    no_role = transition(
+        client, created["id"], "needs_revision", actor=STRANGER, roles=SUBMITTER_ROLES
+    )
+    assert no_role.status_code == 403, no_role.text
+    assert no_role.json()["detail"]["code"] == "sop_owner_role_required"
+
+    other_template = transition(
+        client, created["id"], "needs_revision", actor=OTHER_OWNER, roles=OWNER_ROLES
+    )
+    assert other_template.status_code == 403, other_template.text
+    assert other_template.json()["detail"]["code"] == "template_not_owned"
+
+    assert proposal(client, created["id"])["status"] == "in_review"
+    assert len(events(client, created["id"])) == len(before)
+
+
+def test_request_revision_alias_requires_sop_owner(client, seeded):
+    """The compatibility alias cannot bypass the capability check."""
+    created = create_proposal(client)
+    reach_state(client, created["id"], "in_review")
+    before = events(client, created["id"])
+
+    response = transition(
+        client, created["id"], "request_revision", actor=STRANGER, roles=SUBMITTER_ROLES
+    )
+    assert response.status_code == 403, response.text
+    assert response.json()["detail"]["code"] == "sop_owner_role_required"
+    assert proposal(client, created["id"])["status"] == "in_review"
+    assert len(events(client, created["id"])) == len(before)
+
+
 def test_owner_role_without_scope_cannot_schedule(client, seeded):
     created = create_proposal(client)
     reach_state(client, created["id"], "accepted")

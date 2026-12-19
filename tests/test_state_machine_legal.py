@@ -76,12 +76,12 @@ LEGAL_CASES = [
     ),
     pytest.param(
         "in_review",
-        "request_revision",
+        "needs_revision",
         "needs_revision",
         OWNER,
         OWNER_ROLES,
         {"note": "补一份排队时长截图"},
-        id="in_review--request_revision",
+        id="in_review--needs_revision",
     ),
     pytest.param(
         "accepted",
@@ -125,7 +125,7 @@ def test_legal_transition_is_allowed(
 
     if action in state_machine.SOP_OWNER_ACTIONS:
         assert body["reviewer_id"] == actor
-    if action in ("accept", "reject", "request_revision"):
+    if action in ("accept", "reject", "needs_revision"):
         assert body["decision_note"] == extra["note"]
     if action == "schedule":
         assert body["target_version_no"] == "12"
@@ -139,11 +139,74 @@ def test_state_machine_is_fully_covered_by_legal_cases():
     assert covered == set(state_machine.TRANSITIONS)
 
 
+def test_request_revision_alias_is_normalised(client, seeded):
+    """The order's action name is ``needs_revision``; the old spelling still works.
+
+    The alias must resolve to the same edge, the same ``sop_owner`` capability
+    and the same canonical audit action -- it is not a second edge.
+    """
+    created = create_proposal(client)
+    reach_state(client, created["id"], "in_review")
+    event_count = len(events(client, created["id"]))
+
+    response = transition(
+        client,
+        created["id"],
+        "request_revision",
+        actor=OWNER,
+        roles=OWNER_ROLES,
+        note="补一份排队时长截图",
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "needs_revision"
+    assert body["reviewer_id"] == OWNER
+    assert body["decision_note"] == "补一份排队时长截图"
+
+    trail = events(client, created["id"])
+    assert len(trail) == event_count + 1
+    assert trail[-1]["from_status"] == "in_review"
+    assert trail[-1]["to_status"] == "needs_revision"
+    assert trail[-1]["action"] == "needs_revision"
+
+
+def test_action_vocabulary_is_canonical_plus_alias():
+    """``needs_revision`` is the canonical action; ``request_revision`` is only an alias."""
+    assert "needs_revision" in state_machine.SOP_OWNER_ACTIONS
+    assert "request_revision" not in state_machine.ACTIONS
+    assert state_machine.ACTION_ALIASES == {"request_revision": "needs_revision"}
+    assert state_machine.action_capability("needs_revision") == "sop_owner"
+    assert state_machine.action_capability("request_revision") == "sop_owner"
+    assert state_machine.is_legal("in_review", "needs_revision")
+    assert state_machine.is_legal("in_review", "request_revision")
+    assert not state_machine.is_legal("draft", "needs_revision")
+    assert not state_machine.is_legal("draft", "request_revision")
+
+
 def test_published_graph_equals_enforced_graph(client):
     response = client.get("/api/sop-proposals/meta")
     assert response.status_code == 200
-    published = {(row["from"], row["action"]): row["to"] for row in response.json()["transitions"]}
+    meta = response.json()
+    published = {(row["from"], row["action"]): row["to"] for row in meta["transitions"]}
     assert published == state_machine.TRANSITIONS
     for status in state_machine.STATUSES:
-        api_actions = {row["action"] for row in response.json()["transitions"] if row["from"] == status}
+        api_actions = {row["action"] for row in meta["transitions"] if row["from"] == status}
         assert api_actions == set(state_machine.allowed_actions(status))
+    # the published graph is canonical-only; the alias is advertised separately
+    assert meta["action_aliases"] == {"request_revision": "needs_revision"}
+    assert set(meta["actions"]) == set(state_machine.ACCEPTED_ACTIONS)
+    assert {row["action"] for row in meta["transitions"] if row["from"] == "in_review"} == {
+        "accept",
+        "reject",
+        "needs_revision",
+    }
+    in_review_needs = [row for row in meta["transitions"] if row["action"] == "needs_revision"]
+    assert in_review_needs == [
+        {
+            "from": "in_review",
+            "action": "needs_revision",
+            "to": "needs_revision",
+            "capability": "sop_owner",
+            "requires_target_version_no": False,
+        }
+    ]

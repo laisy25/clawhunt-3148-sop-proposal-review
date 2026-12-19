@@ -117,7 +117,7 @@ _STEPS: dict[str, list[tuple[str, str, str, dict[str, Any]]]] = {
     "needs_revision": [
         ("submit", SUBMITTER, SUBMITTER_ROLES, {}),
         ("start_review", OWNER, OWNER_ROLES, {}),
-        ("request_revision", OWNER, OWNER_ROLES, {"note": "再补一份排队数据"}),
+        ("needs_revision", OWNER, OWNER_ROLES, {"note": "再补一份排队数据"}),
     ],
     "accepted": [
         ("submit", SUBMITTER, SUBMITTER_ROLES, {}),

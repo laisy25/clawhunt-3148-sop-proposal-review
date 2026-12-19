@@ -1,0 +1,27 @@
+SOP improvement proposal register (S6-SOPR-013) - audit trail, queried from PostgreSQL 16.9
+collected: 2026-12-19T15:00:00+08:00 (Asia/Shanghai)
+database: sop3148 @ 127.0.0.1:55498, role sop3148_owner (read-only SELECT)
+proposal: 880075cc-6c31-49c3-8196-1fc50ba93baf (created by scripts/needs_revision_receipt.py; needs_revision canonical + alias rows, failed 409s wrote nothing)
+------------------------------------------------------------------------------
+$ SELECT count(*) AS events FROM sop_proposal_event WHERE proposal_id = '880075cc-6c31-49c3-8196-1fc50ba93baf';
+ events 
+--------
+     10
+(1 row)
+
+
+$ SELECT from_status, to_status, action, note, actor_id FROM sop_proposal_event WHERE proposal_id = '880075cc-6c31-49c3-8196-1fc50ba93baf' ORDER BY created_at;
+  from_status   |   to_status    |     action     |        note        |               actor_id               
+----------------+----------------+----------------+--------------------+--------------------------------------
+                | draft          | create         |                    | aaaaaaaa-0000-4000-8000-000000000001
+ draft          | submitted      | submit         | 提交评审           | aaaaaaaa-0000-4000-8000-000000000001
+ submitted      | in_review      | start_review   | 开始评审           | bbbbbbbb-0000-4000-8000-000000000002
+ in_review      | needs_revision | needs_revision | 补一份排队时长截图 | bbbbbbbb-0000-4000-8000-000000000002
+ needs_revision | submitted      | submit         | 已按意见补充       | aaaaaaaa-0000-4000-8000-000000000001
+ submitted      | in_review      | start_review   | 再次评审           | bbbbbbbb-0000-4000-8000-000000000002
+ in_review      | needs_revision | needs_revision | 别名同样退回       | bbbbbbbb-0000-4000-8000-000000000002
+ needs_revision | submitted      | submit         | 再次提交           | aaaaaaaa-0000-4000-8000-000000000001
+ submitted      | in_review      | start_review   | 再次受理           | bbbbbbbb-0000-4000-8000-000000000002
+ in_review      | accepted       | accept         | 同意，纳入 12 版   | bbbbbbbb-0000-4000-8000-000000000002
+(10 rows)
+

@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import text
 
+from app import state_machine
+from app.schemas import ACTION_TOKENS
 from tests.helpers import (
     ORG_ID,
     OTHER_SITE_ID,
@@ -123,7 +125,7 @@ def test_template_id_is_frozen_once_the_proposal_leaves_draft(client, seeded):
 
     # needs_revision is editable again, but the template stays frozen: 422.
     transition(
-        client, pid, "request_revision", actor=OWNER, roles=OWNER_ROLES, note="补数据"
+        client, pid, "needs_revision", actor=OWNER, roles=OWNER_ROLES, note="补数据"
     )
     before = events(client, pid)
 
@@ -314,6 +316,34 @@ def test_unknown_action_returns_422(client, seeded):
     detail = response.json()["detail"]
     assert detail["code"] == "unknown_action"
     assert "accept" in detail["details"]["allowed_actions"]
+    # the accepted vocabulary is the eight canonical actions plus the alias
+    assert "needs_revision" in detail["details"]["allowed_actions"]
+    assert "request_revision" in detail["details"]["allowed_actions"]
+    assert detail["details"]["action_aliases"] == {"request_revision": "needs_revision"}
+
+
+def test_openapi_documents_needs_revision_and_alias(client):
+    """The OpenAPI schema advertises the order's action name and the alias.
+
+    Pydantic keeps ``action`` as a plain string (unknown tokens are answered by
+    the service with 422 ``unknown_action``, not by the framework), so the
+    enum/alias hints are attached as schema extras and must stay in sync with
+    the state machine's accepted vocabulary.
+    """
+    spec = client.get("/openapi.json").json()
+    action_schema = spec["components"]["schemas"]["TransitionRequest"]["properties"]["action"]
+    assert set(action_schema["enum"]) == set(state_machine.ACCEPTED_ACTIONS)
+    assert set(action_schema["enum"]) == set(ACTION_TOKENS)
+    assert "needs_revision" in action_schema["enum"]
+    assert "request_revision" in action_schema["enum"]
+    assert action_schema["x-action-aliases"] == {"request_revision": "needs_revision"}
+    assert "needs_revision" in action_schema["description"]
+
+    transitions = spec["paths"]["/api/sop-proposals/{proposal_id}/transitions"]["post"]
+    assert transitions["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/TransitionRequest"
+    }
+    assert "needs_revision" in spec["info"]["description"]
 
 
 def test_schedule_requires_target_version(client, seeded):

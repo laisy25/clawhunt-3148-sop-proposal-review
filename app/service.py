@@ -127,12 +127,20 @@ def apply_transition(
     note: str | None = None,
     target_version_no: str | None = None,
 ) -> dict:
-    action = (action or "").strip()
+    raw_action = (action or "").strip()
+    # Aliases (``request_revision``) are normalised once, up front, so every
+    # later step -- capability, transition table, decision_note, audit event --
+    # sees the canonical action (``needs_revision``) and cannot drift apart.
+    action = state_machine.canonical_action(raw_action)
     if action not in state_machine.ACTIONS:
         raise Unprocessable(
-            f"unknown action {action!r}",
+            f"unknown action {raw_action!r}",
             code="unknown_action",
-            details={"action": action, "allowed_actions": sorted(state_machine.ACTIONS)},
+            details={
+                "action": raw_action,
+                "allowed_actions": sorted(state_machine.ACCEPTED_ACTIONS),
+                "action_aliases": dict(state_machine.ACTION_ALIASES),
+            },
         )
 
     proposal = _lock(session, proposal_id, principal.org_id)
@@ -161,7 +169,7 @@ def apply_transition(
 
     if action in state_machine.SOP_OWNER_ACTIONS:
         proposal.reviewer_id = principal.actor_id
-    if action in ("accept", "reject", "request_revision"):
+    if action in ("accept", "reject", "needs_revision"):
         proposal.decision_note = note
     if action == "schedule":
         proposal.target_version_no = version

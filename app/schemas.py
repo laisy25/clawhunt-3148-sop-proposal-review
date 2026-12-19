@@ -17,6 +17,7 @@ from uuid import UUID
 from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import state_machine
 from .errors import NotFound, Unprocessable
 from .models import SopImprovementProposal, SopProposalEvent
 
@@ -169,10 +170,39 @@ def apply_patch(payload: dict[str, Any], current: dict[str, Any]) -> dict[str, A
     return validate_document(merged)
 
 
+#: Accepted ``action`` tokens, in the order the order lists them: the eight
+#: canonical actions first, then compatibility aliases.  Enforced equal to
+#: ``state_machine.ACCEPTED_ACTIONS`` by the OpenAPI sync test.
+ACTION_TOKENS: tuple[str, ...] = (
+    "submit",
+    "withdraw",
+    "start_review",
+    "accept",
+    "reject",
+    "needs_revision",
+    "schedule",
+    "release",
+    "request_revision",
+)
+
+
 class TransitionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    action: str = Field(min_length=1, max_length=32)
+    action: str = Field(
+        min_length=1,
+        max_length=32,
+        description=(
+            "状态机动作：submit / withdraw / start_review / accept / reject / "
+            "needs_revision / schedule / release。退回修改用 needs_revision；"
+            "request_revision 是兼容别名，进入判定前归一为 needs_revision，"
+            "权限、审计 action 与错误详情都记规范名。"
+        ),
+        json_schema_extra={
+            "enum": list(ACTION_TOKENS),
+            "x-action-aliases": dict(state_machine.ACTION_ALIASES),
+        },
+    )
     note: str | None = Field(default=None, max_length=MAX_NOTE_LENGTH)
     target_version_no: str | None = Field(default=None, max_length=32)
 
